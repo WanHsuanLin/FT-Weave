@@ -154,6 +154,16 @@ def factory_angle_execution_parallel(
             f"Added {task_type} event at t={time}, total events in queue: {len(events)}"
         )
 
+    def execution_stalled() -> bool:
+        """True when no idle factory exists and no queued event can change that.
+
+        Queued ``TMR_start`` events do not count: without an idle factory they
+        are dropped without scheduling anything.
+        """
+        if factory_pool.get_idle_factories():
+            return False
+        return all(task["type"] == "TMR_start" for _, _, task in events)
+
     def handle_rus_start(local_moment: float, event: dict) -> float:
         """Handle scheduling and dispatch for RUS start events."""
         logger.debug(f"Event: RUS_start at t={local_moment}")
@@ -168,6 +178,24 @@ def factory_angle_execution_parallel(
         logger.debug(
             f"RUS teleportation scheduled for {qubit_factory_pairs} qubits at t={local_moment}"
         )
+        if not (qubit_factory_pairs and routing_batches) and execution_stalled():
+            # Rematerialization declined to teleport the prepared resources, but
+            # there is no idle factory to re-prepare on and no pending event that
+            # could free one: the follow-up TMR_start would be a no-op and the
+            # event queue would run dry. Teleport the existing resources instead.
+            if consider_skip_rus:
+                qubit_factory_pairs, routing_batches = rus_teleportation(
+                    qubit_trackers,
+                    factory_pool,
+                    logic_qubit_locations,
+                    consider_skip_rus=0,
+                    n_aods=n_aods,
+                    total_qubits=len(target_qubits_angles),
+                )
+            # Nothing teleportable at all: free factories holding angles that no
+            # remaining qubit needs so the next TMR round can use them.
+            if not (qubit_factory_pairs and routing_batches):
+                release_useless_factories(factory_pool, qubit_trackers)
         if not (qubit_factory_pairs and routing_batches):
             aod_in_use[event["aod_id"]] = False
             add_event(local_moment, next(counter), "TMR_start")
