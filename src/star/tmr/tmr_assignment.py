@@ -124,6 +124,28 @@ def reassign_factories(
             factory_pool.free_factory(factory.id)
 
 
+def release_stale_static_factories(
+    factory_pool: FactoryPool,
+    qubit_trackers: dict[int, QubitAngleTracker],
+    static_owner: dict[int, int],
+):
+    """Static allocation: discard resources their owner can no longer use.
+
+    A prepared resource is stale when its owner qubit has finished or now needs
+    a different angle. The factory returns to idle; it is not handed to another
+    qubit, and it idles for the rest of the layer if its owner has finished.
+    """
+    for factory in factory_pool.factories:
+        if factory.state != FactoryState.WAIT_FOR_RUS:
+            continue
+        owner = static_owner[factory.id]
+        tracker = qubit_trackers.get(owner)
+        if tracker is None or factory.angle != tracker.target_angle:
+            if tracker is not None:
+                tracker.remove_factory(factory.id, factory.angle)
+            factory_pool.free_factory(factory.id)
+
+
 def release_useless_factories(
     factory_pool: FactoryPool,
     qubit_trackers: dict[int, QubitAngleTracker],

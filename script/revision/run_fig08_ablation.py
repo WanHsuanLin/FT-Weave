@@ -45,7 +45,10 @@ PLACEMENTS = ["seperate_region_row", "col_based"]
 
 # --- STAR -------------------------------------------------------------------
 # (placement, prepare_lookahead_angles, trivial_return, consider_skip_rus,
-#  decompose_move, parallel_execution, tmr_assignment_method)
+#  decompose_move, parallel_execution, tmr_assignment_method, factory_allocation)
+# factory_allocation: "dynamic" re-divides the idle factories among the remaining
+# qubits every preparation round; "static" freezes the initial allocation
+# (``static_factory_allocation`` in ``src/star/analog_rotation_execution.py``).
 STAR_FIG8 = [
     ("seperate_region_row", False, True, 0, False, False),  # Baseline
     ("seperate_region_row", False, False, 0, True, False),  # + Routing opt.
@@ -66,18 +69,23 @@ def star_configs() -> list[tuple]:
         PLACEMENTS, [False, True], [0, 2]
     ):
         for tr, dm in _ROUTING_SYNC:
-            cfgs.append((placement, lookahead, tr, skip, dm, False, "matching"))
+            cfgs.append((placement, lookahead, tr, skip, dm, False, "matching", "dynamic"))
         for tr, dm in _ROUTING_ASYNC:
-            cfgs.append((placement, lookahead, tr, skip, dm, True, "matching"))
+            cfgs.append((placement, lookahead, tr, skip, dm, True, "matching", "dynamic"))
     # Routing-aware ("matching") vs naive factory assignment, interleaved layout.
     cfgs += [
-        ("col_based", False, True, 0, False, False, "naive"),
-        ("col_based", False, False, 2, True, False, "naive"),
-        ("col_based", True, False, 2, True, False, "naive"),
-        ("col_based", True, False, 2, False, True, "naive"),
+        ("col_based", False, True, 0, False, False, "naive", "dynamic"),
+        ("col_based", False, False, 2, True, False, "naive", "dynamic"),
+        ("col_based", True, False, 2, True, False, "naive", "dynamic"),
+        ("col_based", True, False, 2, False, True, "naive", "dynamic"),
     ]
+    # Static factory allocation (no runtime reallocation, no lookahead, no
+    # rematerialization); synchronous policy only.
+    for placement in PLACEMENTS:
+        for tr, dm in _ROUTING_SYNC:
+            cfgs.append((placement, False, tr, 0, dm, False, "matching", "static"))
     for s in STAR_FIG8:
-        assert (*s, "matching") in cfgs
+        assert (*s, "matching", "dynamic") in cfgs
     return cfgs
 
 
@@ -113,7 +121,7 @@ def _tfim_dt() -> float:
 
 def _run_star(task):
     cfg, n_cols, n_rows, n_aods, trial = task
-    placement, lookahead, tr, skip, dm, parallel, method = cfg
+    placement, lookahead, tr, skip, dm, parallel, method, allocation = cfg
     from src.star.config import update_config
     from src.star.tfim_star import generate_one_layer_2d_tfim_circuit_star
 
@@ -128,6 +136,8 @@ def _run_star(task):
         "rng": np.random.default_rng(42 + trial),
         "save_log": False,
     }
+    if allocation == "static":
+        config["static_factory_allocation"] = True
     _, _, rows = generate_one_layer_2d_tfim_circuit_star(
         n_qubits=n_cols * n_rows,
         qubit_layout=(n_rows, n_cols),
@@ -225,6 +235,7 @@ RAW_FIELDS = [
     "trivial_return",
     "decompose_move",
     "tmr_assignment_method",
+    "factory_allocation",
     "redistribute_stage1_success",
     "code_distance",
     "n_qubits",
@@ -263,7 +274,7 @@ def _raw_row(arch, task, rows) -> dict:
         "n_rz_rounds": len(rows),
     }
     if arch == "star":
-        placement, lookahead, tr, skip, dm, parallel, method = cfg
+        placement, lookahead, tr, skip, dm, parallel, method, allocation = cfg
         base.update(
             placement=placement,
             execution_policy="asynchronous" if parallel else "synchronous",
@@ -272,6 +283,7 @@ def _raw_row(arch, task, rows) -> dict:
             trivial_return=tr,
             decompose_move=dm,
             tmr_assignment_method=method,
+            factory_allocation=allocation,
             redistribute_stage1_success="",
             preparation_cycles=_fsum(rows, "TMR_round"),
             n_preparation_attempts=int(_fsum(rows, "tmr_total")),
@@ -286,6 +298,7 @@ def _raw_row(arch, task, rows) -> dict:
             trivial_return=tr,
             decompose_move=dm,
             tmr_assignment_method="",
+            factory_allocation="",
             redistribute_stage1_success=rs,
             preparation_cycles=_fsum(rows, "stage1_time")
             + _fsum(rows, "stage2_time"),
@@ -298,6 +311,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--trials", type=int, default=30)
     parser.add_argument("--workers", type=int, default=max(1, os.cpu_count() - 2))
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Keep the trials already in the raw CSV and run only the missing ones.",
+    )
     args = parser.parse_args()
 
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -308,23 +326,47 @@ def main() -> None:
                 for n_aods in N_AODS:
                     for trial in range(args.trials):
                         tasks.append((arch, (cfg, n_cols, n_rows, n_aods, trial)))
-    print(f"{len(tasks)} compiles on {args.workers} workers", flush=True)
+    raw_path = os.path.join(OUT_DIR, "raw_per_trial_qec_cycles.csv")
+    key_fields = RAW_FIELDS[: RAW_FIELDS.index("seed")]
+
+    def key_of(row: dict) -> tuple:
+        return tuple(str(row[k]) for k in key_fields)
+
+    done: dict[tuple, dict] = {}
+    if args.resume and os.path.exists(raw_path):
+        with open(raw_path, newline="") as f:
+            for row in csv.DictReader(f):
+                if "factory_allocation" not in row:
+                    row["factory_allocation"] = (
+                        "dynamic" if row["architecture"] == "star" else ""
+                    )
+                if row["status"] == "ok":
+                    done[key_of(row)] = row
+    todo = [t for t in tasks if key_of(_raw_row(*t, [])) not in done]
+    print(
+        f"{len(todo)} compiles on {args.workers} workers "
+        f"({len(tasks) - len(todo)} kept from {raw_path})",
+        flush=True,
+    )
 
     results: dict[tuple, list[dict]] = {}
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        for i, (arch, task, rows) in enumerate(pool.map(_run, tasks, chunksize=8)):
+        for i, (arch, task, rows) in enumerate(pool.map(_run, todo, chunksize=8)):
             results[(arch, task)] = rows
             if (i + 1) % 2000 == 0:
-                print(f"  {i + 1}/{len(tasks)}  {time.time() - t0:.0f}s", flush=True)
+                print(f"  {i + 1}/{len(todo)}  {time.time() - t0:.0f}s", flush=True)
 
     failed = [k for k, v in results.items() if isinstance(v, str)]
-    print(f"{len(failed)} of {len(tasks)} compiles failed", flush=True)
-    with open(os.path.join(OUT_DIR, "raw_per_trial_qec_cycles.csv"), "w", newline="") as f:
+    print(f"{len(failed)} of {len(todo)} compiles failed", flush=True)
+    with open(raw_path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=RAW_FIELDS)
         w.writeheader()
         for arch, task in tasks:
-            w.writerow(_raw_row(arch, task, results[(arch, task)]))
+            if (arch, task) in results:
+                w.writerow(_raw_row(arch, task, results[(arch, task)]))
+            else:
+                w.writerow(done[key_of(_raw_row(arch, task, []))])
 
     print(f"done in {time.time() - t0:.0f}s -> {OUT_DIR}", flush=True)
 

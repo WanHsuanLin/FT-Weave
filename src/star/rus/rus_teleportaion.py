@@ -3,11 +3,39 @@ from .rus_routing import two_layer_routing
 from .rus_assignment import (
     assign_teleportation_with_sharing,
 )
-from src.ds import FactoryPool, QubitAngleTracker
+from src.ds import FactoryPool, FactoryState, QubitAngleTracker, move_duration
 
 from ..tmr.util import (
     build_angle_factory_index_from_tmr_results,
 )
+
+
+def _assign_teleportation_static(
+    qubit_trackers: dict[int, QubitAngleTracker],
+    factory_pool: FactoryPool,
+    logic_qubit_locations: list[tuple[int, int]],
+    static_owner: dict[int, int],
+) -> list[tuple[int, int]]:
+    """Pair each qubit with its nearest own factory holding its current angle."""
+    ready: dict[int, list] = {}
+    for factory in factory_pool.factories:
+        if factory.tmr_state and factory.state == FactoryState.WAIT_FOR_RUS:
+            ready.setdefault(static_owner[factory.id], []).append(factory)
+    pairs = []
+    for qubit, tracker in qubit_trackers.items():
+        if tracker.waiting_for_rus:
+            continue
+        x_q, y_q = logic_qubit_locations[qubit]
+        candidates = [
+            f for f in ready.get(qubit, []) if f.angle == tracker.target_angle
+        ]
+        if candidates:
+            best = min(
+                candidates,
+                key=lambda f: (move_duration(x_q, y_q, *f.location), f.id),
+            )
+            pairs.append((qubit, best.id))
+    return pairs
 
 
 def rus_teleportation(
@@ -17,17 +45,25 @@ def rus_teleportation(
     consider_skip_rus: int = 0,
     n_aods: int = 0,
     total_qubits: int = 0,
+    static_owner: dict[int, int] | None = None,
 ) -> tuple[list[tuple[int, int]], list[list[tuple[int, int, int, int, int, int]]]]:
 
-    # Build angle factory index and schedule RUS teleportation
-    angle_factory_index = build_angle_factory_index_from_tmr_results(factory_pool)
+    if static_owner is not None:
+        # Static factory allocation: a qubit only consumes resources prepared
+        # by its own factories (no cross-qubit sharing).
+        qubit_factory_pairs = _assign_teleportation_static(
+            qubit_trackers, factory_pool, logic_qubit_locations, static_owner
+        )
+    else:
+        # Build angle factory index and schedule RUS teleportation
+        angle_factory_index = build_angle_factory_index_from_tmr_results(factory_pool)
 
-    qubit_factory_pairs = assign_teleportation_with_sharing(
-        qubit_trackers,
-        factory_pool,
-        logic_qubit_locations,
-        angle_factory_index,
-    )
+        qubit_factory_pairs = assign_teleportation_with_sharing(
+            qubit_trackers,
+            factory_pool,
+            logic_qubit_locations,
+            angle_factory_index,
+        )
     if not qubit_factory_pairs:
         return [], []
     # for qubit, factory_id in qubit_factory_pairs:

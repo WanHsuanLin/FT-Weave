@@ -9,7 +9,11 @@ from .simulation import (
     simulate_RUS_injection,
 )
 from .tmr.tmr_scheduling import schedule_tmr_round
-from .tmr.tmr_assignment import reassign_factories, release_useless_factories
+from .tmr.tmr_assignment import (
+    reassign_factories,
+    release_stale_static_factories,
+    release_useless_factories,
+)
 from .tmr.util import (
     update_factory_states_post_tmr,
 )
@@ -49,9 +53,16 @@ def _run_tmr_round(
     allocation_level_range: range | None,
     rng: np.random.Generator,
     logical_se_scheduler: LogicalSEScheduler | None = None,
+    static_owner: dict[int, int] | None = None,
 ) -> tuple[float, list[dict]]:
     """Execute one TMR preparation cycle and update factory states."""
     factory_list = factory_pool.get_idle_factories()
+    initial_static_round = static_owner is not None and not static_owner
+    if static_owner:
+        # Static allocation: factories whose qubit has finished stay idle.
+        factory_list = [f for f in factory_list if static_owner[f.id] in qubit_trackers]
+        if not factory_list:
+            return circuit_moment, execution_log
     circuit_moment, execution_log = execute_tmr_preparation_pre_rz(
         factory_list,
         circuit_moment,
@@ -67,7 +78,14 @@ def _run_tmr_round(
         tmr_assignment_method=tmr_assignment_method,
         prepare_lookahead_angles=prepare_lookahead_angles,
         allocation_level_range=allocation_level_range,
+        static_owner=static_owner,
     )
+    if initial_static_round:
+        # Freeze the initial factory allocation for the rest of the layer.
+        for factory in factory_pool.factories:
+            if factory.qubit is not None:
+                static_owner[factory.id] = factory.qubit
+        factory_list = [f for f in factory_list if f.id in static_owner]
     circuit_moment, execution_log = execute_tmr_preparation_rz(
         factory_list,
         circuit_moment,
@@ -80,6 +98,7 @@ def _run_tmr_round(
         factory_pool,
         circuit_moment,
         execution_log,
+        [f.id for f in factory_list] if static_owner is not None else None,
     )
     return circuit_moment, execution_log
 
@@ -99,6 +118,7 @@ def _execute_rus_until_blocked(
     aod_earliest_available_time: list[float],
     rng: np.random.Generator,
     logical_se_scheduler: LogicalSEScheduler | None = None,
+    static_owner: dict[int, int] | None = None,
 ) -> tuple[float, list[dict]]:
     """Run RUS rounds until no routable factory-qubit pairs remain."""
     while True:
@@ -109,6 +129,7 @@ def _execute_rus_until_blocked(
             consider_skip_rus=consider_skip_rus,
             n_aods=n_aods,
             total_qubits=len(target_qubits_angles),
+            static_owner=static_owner,
         )
         if not qubit_factory_pairs or not routing_batches:
             return circuit_moment, execution_log
@@ -197,6 +218,7 @@ def factory_angle_execution(
     logical_se_interval: int | None = None,
     prepare_lookahead_angles: bool = True,
     allocation_level_range: range | None = None,
+    static_factory_allocation: bool = False,
 ):
     """
     Execute angle preparation on magic state factories with lookahead optimization.
@@ -208,6 +230,12 @@ def factory_angle_execution(
         facoty_qubit_map: give (x,y) return 0 if no qubit and factory, 1 if qubit, 2 if factory
         n_aods: Number of AODs available for parallel operations
         tmr_assignment_method: ``"matching"``, ``"naive"``, or ``"stochastic_coverage"``
+        static_factory_allocation: baseline without dynamic angle collection. The
+            factories are divided among the target qubits once, at the start of
+            the layer, and that allocation is kept: each factory only prepares
+            the current angle of its own qubit, resources are not shared between
+            qubits, and a factory whose qubit has finished stays idle. Requires
+            ``prepare_lookahead_angles=False`` and ``consider_skip_rus=0``.
 
     Returns:
         circuit_moment: Total circuit execution time
@@ -215,6 +243,18 @@ def factory_angle_execution(
     """
     if rng is None:
         rng = np.random.default_rng()
+    static_owner: dict[int, int] | None = None
+    if static_factory_allocation:
+        if prepare_lookahead_angles or consider_skip_rus:
+            raise ValueError(
+                "static_factory_allocation requires prepare_lookahead_angles=False "
+                "and consider_skip_rus=0"
+            )
+        if tmr_assignment_method == "stochastic_coverage":
+            raise ValueError(
+                "static_factory_allocation does not support stochastic_coverage"
+            )
+        static_owner = {}
     # Map qubit_id to QubitAngleTracker
     qubit_trackers = {
         qubit: QubitAngleTracker(
@@ -281,6 +321,7 @@ def factory_angle_execution(
             allocation_level_range=allocation_level_range,
             rng=rng,
             logical_se_scheduler=logical_se_scheduler,
+            static_owner=static_owner,
         )
         # print(
         #     "before TMR: factory 15 state: {}".format(
@@ -325,7 +366,13 @@ def factory_angle_execution(
             aod_earliest_available_time=aod_earliest_available_time,
             rng=rng,
             logical_se_scheduler=logical_se_scheduler,
+            static_owner=static_owner,
         )
+
+        if static_owner is not None:
+            release_stale_static_factories(factory_pool, qubit_trackers, static_owner)
+            _append_barrier(execution_log, circuit_moment)
+            continue
 
         release_useless_factories(
             factory_pool,

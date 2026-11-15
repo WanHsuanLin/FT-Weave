@@ -52,21 +52,21 @@ SEP, COL = "seperate_region_row", "col_based"
 LAYOUT_NAME = {SEP: "separate-region", COL: "interleaved"}
 
 
-def S(pl, lookahead, tr, skip, dm, par, method="matching"):
+def S(pl, lookahead, tr, skip, dm, par, method="matching", alloc="dynamic"):
     """STAR configuration key."""
     return ("star", pl, "asynchronous" if par else "synchronous",
-            str(lookahead), str(skip), str(tr), str(dm), method, "")  # fmt: skip
+            str(lookahead), str(skip), str(tr), str(dm), method, alloc, "")  # fmt: skip
 
 
 def T(pl, tr, dm, rs):
     """T-cultivation configuration key."""
-    return ("t_cultivation", pl, "synchronous", "", "", str(tr), str(dm), "", str(rs))
+    return ("t_cultivation", pl, "synchronous", "", "", str(tr), str(dm), "", "", str(rs))
 
 
 KEY_COLS = [
     "architecture", "placement", "execution_policy", "prepare_lookahead_angles",
     "consider_skip_rus", "trivial_return", "decompose_move",
-    "tmr_assignment_method", "redistribute_stage1_success",
+    "tmr_assignment_method", "factory_allocation", "redistribute_stage1_success",
 ]  # fmt: skip
 
 FIG8_LABEL = {
@@ -89,12 +89,13 @@ def _routing(tr, dm):
 
 
 def describe(key) -> str:
-    arch, pl, pol, la, skip, tr, dm, method, rs = key
+    arch, pl, pol, la, skip, tr, dm, method, alloc, rs = key
     parts = [LAYOUT_NAME[pl], pol, _routing(tr, dm)]
     if arch == "star":
         parts += [
             f"remat={'on' if skip == '2' else 'off'}",
-            f"angle-collection={'on' if la == 'True' else 'off'}",
+            f"factory-allocation={alloc}",
+            f"lookahead-angles={'on' if la == 'True' else 'off'}",
             f"assignment={'routing-aware' if method == 'matching' else 'naive'}",
         ]
     else:
@@ -114,9 +115,9 @@ def comparisons() -> list[tuple]:
     g = "A_fig8_star_as_plotted"
     c += [
         (g, "routing opt. (return route + decomposed moves)", "separate-region layout; sync", b0, b1),
-        (g, "bundle: layout + rematerialization + angle collection + async policy", "(bundled, as in Fig. 8)", b1, gr),
+        (g, "bundle: layout + rematerialization + lookahead angles + async policy", "(bundled, as in Fig. 8)", b1, gr),
         (g, "bundle: layout + rematerialization", "(bundled, as in Fig. 8)", b1, hp),
-        (g, "greedy(async) vs high-parallelism(sync) as plotted (also differs in angle collection and move decomposition)", "interleaved layout; remat on", gr, hp),
+        (g, "greedy(async) vs high-parallelism(sync) as plotted (also differs in lookahead angles and move decomposition)", "interleaved layout; remat on", gr, hp),
         (g, "all techniques, baseline -> greedy", "(end to end)", b0, gr),
         (g, "all techniques, baseline -> high parallelism", "(end to end)", b0, hp),
     ]  # fmt: skip
@@ -153,16 +154,16 @@ def comparisons() -> list[tuple]:
         c += [
             (g, "step 1: + routing opt.", fixed, a0, a1),
             (g, "step 2: + resource rematerialization", fixed, a1, a2),
-            (g, "step 3: + dynamic angle collection", fixed, a2, a3),
+            (g, "step 3: + lookahead angles", fixed, a2, a3),
             (g, "total runtime coordination (steps 1-3)", fixed, a0, a3),
-            (g, "total without angle collection (steps 1-2)", fixed, a0, a2),
+            (g, "total without lookahead angles (steps 1-2)", fixed, a0, a2),
         ]
         g = f"D_star_add_one_{lay}_sync"
         c += [
             (g, "only optimized return route", fixed, a0, S(pl, False, False, 0, False, False)),
             (g, "only routing opt. (return route + decomposed moves)", fixed, a0, a1),
             (g, "only resource rematerialization", fixed, a0, S(pl, False, True, 2, False, False)),
-            (g, "only dynamic angle collection", fixed, a0, S(pl, True, True, 0, False, False)),
+            (g, "only lookahead angles", fixed, a0, S(pl, True, True, 0, False, False)),
         ]  # fmt: skip
         g = f"E_star_leave_one_out_{lay}_sync"
         # baseline = technique removed, treatment = full -> speedup is the
@@ -171,7 +172,7 @@ def comparisons() -> list[tuple]:
             (g, "routing opt. (vs trivial return)", fixed, S(pl, True, True, 2, False, False), a3),
             (g, "move decomposition (vs opt. return only)", fixed, S(pl, True, False, 2, False, False), a3),
             (g, "resource rematerialization", fixed, S(pl, True, False, 0, True, False), a3),
-            (g, "dynamic angle collection", fixed, a2, a3),
+            (g, "lookahead angles", fixed, a2, a3),
         ]  # fmt: skip
         # asynchronous policy held fixed (move decomposition unsupported there)
         f0 = S(pl, False, True, 0, False, True)
@@ -181,11 +182,38 @@ def comparisons() -> list[tuple]:
         c += [
             (g, "add-one: only optimized return route", fixed_a, f0, S(pl, False, False, 0, False, True)),
             (g, "add-one: only resource rematerialization", fixed_a, f0, S(pl, False, True, 2, False, True)),
-            (g, "add-one: only dynamic angle collection", fixed_a, f0, S(pl, True, True, 0, False, True)),
+            (g, "add-one: only lookahead angles", fixed_a, f0, S(pl, True, True, 0, False, True)),
             (g, "total runtime coordination", fixed_a, f0, f3),
             (g, "leave-one-out: optimized return route", fixed_a, S(pl, True, True, 2, False, True), f3),
             (g, "leave-one-out: resource rematerialization", fixed_a, S(pl, True, False, 0, False, True), f3),
-            (g, "leave-one-out: dynamic angle collection", fixed_a, S(pl, False, False, 2, False, True), f3),
+            (g, "leave-one-out: lookahead angles", fixed_a, S(pl, False, False, 2, False, True), f3),
+        ]  # fmt: skip
+
+    # --- STAR: dynamic angle collection against a static-allocation baseline ---
+    # static: factories divided among the qubits once per layer and kept.
+    # dynamic: idle factories re-divided among the remaining qubits each round.
+    # dynamic + lookahead: additionally prepares the next correction angle.
+    for pl in (COL, SEP):
+        lay = LAYOUT_NAME[pl]
+        for rname, (tr, dm) in [("trivial return", (True, False)),
+                                ("routing opt.", (False, True))]:  # fmt: skip
+            st = S(pl, False, tr, 0, dm, False, alloc="static")
+            dy = S(pl, False, tr, 0, dm, False)
+            dl = S(pl, True, tr, 0, dm, False)
+            fixed = f"{lay} layout; synchronous policy; {rname}; no rematerialization"
+            g = f"L_star_angle_collection_{lay}"
+            c += [
+                (g, "step 1: static allocation -> dynamic reallocation", fixed, st, dy),
+                (g, "step 2: dynamic reallocation -> + lookahead angles", fixed, dy, dl),
+                (g, "dynamic angle collection total (static -> dynamic + lookahead)", fixed, st, dl),
+            ]
+        st0 = S(pl, False, True, 0, False, False, alloc="static")
+        fixed = f"{lay} layout; synchronous policy; same hardware"
+        g = f"M_star_runtime_vs_static_baseline_{lay}"
+        c += [
+            (g, "all runtime techniques except lookahead (dynamic allocation + routing opt. + remat)", fixed, st0, S(pl, False, False, 2, True, False)),
+            (g, "all runtime techniques (dynamic allocation + lookahead + routing opt. + remat)", fixed, st0, S(pl, True, False, 2, True, False)),
+            (g, "routing opt. only, allocation kept static", fixed, st0, S(pl, False, False, 0, True, False, alloc="static")),
         ]  # fmt: skip
 
     # --- STAR: execution policy alone (all other flags identical) -------------
@@ -194,7 +222,7 @@ def comparisons() -> list[tuple]:
         for name, (la, tr, skip) in [
             ("no runtime techniques", (False, True, 0)),
             ("opt. return + remat", (False, False, 2)),
-            ("opt. return + remat + angle collection", (True, False, 2)),
+            ("opt. return + remat + lookahead angles", (True, False, 2)),
         ]:
             c.append((g, "execution policy (synchronous -> asynchronous)",
                       f"{LAYOUT_NAME[pl]} layout; {name}; no move decomposition",
@@ -252,6 +280,7 @@ def _ci_t(x: np.ndarray) -> tuple[float, float]:
 def main() -> None:
     raw = pd.read_csv(os.path.join(OUT_DIR, "raw_per_trial_qec_cycles.csv"),
                       dtype={c: str for c in KEY_COLS}, keep_default_na=False)  # fmt: skip
+    assert (raw["status"] == "ok").all(), "raw CSV contains failed compiles"
     cells: dict[tuple, np.ndarray] = {}
     boot: dict[tuple, np.ndarray] = {}
     per_cfg_rows = []

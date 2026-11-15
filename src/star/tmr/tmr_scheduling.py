@@ -2,6 +2,7 @@ from .angle_collection import get_angles_for_preparation
 from .factory_angle_assignment.integration import optimize_factory_angle_assignment
 from .tmr_assignment import assign_factories_for_batch
 from src.ds import FactoryPool, QubitAngleTracker, Factory
+from src.star.simulation import calculate_success_rate
 
 
 def schedule_tmr_round(
@@ -14,8 +15,16 @@ def schedule_tmr_round(
     factories_list: list[int] | None = None,
     prepare_lookahead_angles: bool = True,
     allocation_level_range: range | None = None,
+    static_owner: dict[int, int] | None = None,
 ) -> list[Factory]:
-    """Schedule TMR preparation for idle factories."""
+    """Schedule TMR preparation for idle factories.
+
+    ``static_owner`` (factory id -> qubit) enables static factory allocation:
+    once it is populated, every factory prepares the current angle of the qubit
+    it was allocated to at the start of the layer, and the allocation is never
+    recomputed. While it is still empty the regular (demand-weighted,
+    routing-aware) allocation runs once to produce that initial assignment.
+    """
     if factories_list is None:
         factories_ready_for_rz = factory_pool.get_tmr_before_rz_factories()
     else:
@@ -24,6 +33,19 @@ def schedule_tmr_round(
         ]
     if not factories_ready_for_rz or not qubit_trackers:
         return []
+
+    if static_owner:
+        for factory in factories_ready_for_rz:
+            qubit = static_owner[factory.id]
+            angle = qubit_trackers[qubit].target_angle
+            qubit_trackers[qubit].add_factory(factory.id, angle)
+            factory_pool.assign_factory(
+                factory.id,
+                angle,
+                qubit,
+                calculate_success_rate(angle, code_distance),
+            )
+        return factories_ready_for_rz
 
     if tmr_assignment_method == "stochastic_coverage":
         assignment = optimize_factory_angle_assignment(
