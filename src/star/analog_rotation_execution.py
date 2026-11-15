@@ -54,6 +54,7 @@ def _run_tmr_round(
     rng: np.random.Generator,
     logical_se_scheduler: LogicalSEScheduler | None = None,
     static_owner: dict[int, int] | None = None,
+    feedback_latency: float | None = None,
 ) -> tuple[float, list[dict]]:
     """Execute one TMR preparation cycle and update factory states."""
     factory_list = factory_pool.get_idle_factories()
@@ -100,6 +101,10 @@ def _run_tmr_round(
         execution_log,
         [f.id for f in factory_list] if static_owner is not None else None,
     )
+    if feedback_latency:
+        # Everything scheduled next (teleportation dispatch, or restarting the
+        # failed factories) depends on the preparation outcomes.
+        circuit_moment += feedback_latency
     return circuit_moment, execution_log
 
 
@@ -119,6 +124,7 @@ def _execute_rus_until_blocked(
     rng: np.random.Generator,
     logical_se_scheduler: LogicalSEScheduler | None = None,
     static_owner: dict[int, int] | None = None,
+    feedback_latency: float | None = None,
 ) -> tuple[float, list[dict]]:
     """Run RUS rounds until no routable factory-qubit pairs remain."""
     while True:
@@ -151,28 +157,60 @@ def _execute_rus_until_blocked(
         execution_log = write_rus_result_log(
             qubit_factory_pairs, rus_simulation, circuit_moment, execution_log
         )
-        circuit_moment = update_qubit_state_per_teleportation(
-            qubit_factory_pairs,
-            rus_simulation,
-            qubit_trackers,
-            execution_log,
-            circuit_moment,
-            aod_id=0,
-            logical_se_scheduler=logical_se_scheduler,
-        )
         return_routing_batches = rus_post_teleportation(
             routing_batches,
             factory_pool,
             trivial_return=trivial_return,
             decompose_move=decompose_move,
         )
-        circuit_moment = execute_movement(
-            return_routing_batches,
-            execution_log,
-            circuit_moment,
-            aod_earliest_available_time,
-            move_type="return_move",
-        )
+        if feedback_latency:
+            # The return move does not depend on the teleportation outcome, so
+            # it is planned during the gate and starts as soon as the gate
+            # ends. The outcome-dependent update (next target angle, S
+            # correction) and every later decision wait for the feedback.
+            return_end = execute_movement(
+                return_routing_batches,
+                execution_log,
+                circuit_moment,
+                aod_earliest_available_time,
+                move_type="return_move",
+            )
+            # The return move may occupy AOD 0, so the S correction takes the
+            # earliest free AOD.
+            outcome_known = circuit_moment + feedback_latency
+            s_aod = aod_earliest_available_time.index(min(aod_earliest_available_time))
+            s_start = max(outcome_known, aod_earliest_available_time[s_aod])
+            circuit_moment = update_qubit_state_per_teleportation(
+                qubit_factory_pairs,
+                rus_simulation,
+                qubit_trackers,
+                execution_log,
+                s_start,
+                aod_id=s_aod,
+                logical_se_scheduler=logical_se_scheduler,
+            )
+            if circuit_moment > s_start:  # an S correction was inserted
+                aod_earliest_available_time[s_aod] = circuit_moment
+            else:
+                circuit_moment = outcome_known
+            circuit_moment = max(circuit_moment, return_end)
+        else:
+            circuit_moment = update_qubit_state_per_teleportation(
+                qubit_factory_pairs,
+                rus_simulation,
+                qubit_trackers,
+                execution_log,
+                circuit_moment,
+                aod_id=0,
+                logical_se_scheduler=logical_se_scheduler,
+            )
+            circuit_moment = execute_movement(
+                return_routing_batches,
+                execution_log,
+                circuit_moment,
+                aod_earliest_available_time,
+                move_type="return_move",
+            )
         factories = [factory for _, factory in qubit_factory_pairs]
         factory_pool.free_factories(factories)
         if logical_se_scheduler is not None:
@@ -219,6 +257,7 @@ def factory_angle_execution(
     prepare_lookahead_angles: bool = True,
     allocation_level_range: range | None = None,
     static_factory_allocation: bool = False,
+    feedback_latency: float | None = None,
 ):
     """
     Execute angle preparation on magic state factories with lookahead optimization.
@@ -236,6 +275,13 @@ def factory_angle_execution(
             the current angle of its own qubit, resources are not shared between
             qubits, and a factory whose qubit has finished stays idle. Requires
             ``prepare_lookahead_angles=False`` and ``consider_skip_rus=0``.
+        feedback_latency: classical feedback latency in QEC cycles, or ``None``
+            / ``0`` to disable (instantaneous feedback, the default). It is the
+            time from the end of a measured operation (TMR post-selection or a
+            teleportation gate) until an instruction that depends on its outcome
+            can start: readout, transport to the controller, decoding,
+            real-time compilation, and instruction delivery. Operations that do
+            not depend on the outcome (the return move) are not delayed.
 
     Returns:
         circuit_moment: Total circuit execution time
@@ -322,6 +368,7 @@ def factory_angle_execution(
             rng=rng,
             logical_se_scheduler=logical_se_scheduler,
             static_owner=static_owner,
+            feedback_latency=feedback_latency,
         )
         # print(
         #     "before TMR: factory 15 state: {}".format(
@@ -367,6 +414,7 @@ def factory_angle_execution(
             rng=rng,
             logical_se_scheduler=logical_se_scheduler,
             static_owner=static_owner,
+            feedback_latency=feedback_latency,
         )
 
         if static_owner is not None:

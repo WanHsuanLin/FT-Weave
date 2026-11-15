@@ -60,6 +60,7 @@ def factory_angle_execution_parallel(
     logical_se_interval: int | None = None,
     prepare_lookahead_angles: bool = True,
     allocation_level_range: range | None = None,
+    feedback_latency: float | None = None,
 ):
     """
     Execute angle preparation with parallel TMR and RUS operations using time-stepped simulation.
@@ -77,6 +78,13 @@ def factory_angle_execution_parallel(
         trivial_return: Whether to use trivial return routing
         decompose_move: Whether to decompose return moves
         rng: Random number generator
+        feedback_latency: classical feedback latency in QEC cycles, or ``None``
+            / ``0`` to disable (instantaneous feedback, the default). The
+            controller learns the outcome of a measured operation (TMR
+            post-selection or a teleportation gate) this long after the
+            operation ends, so every outcome-dependent instruction is delayed
+            by it and decisions taken in the meantime use the older state. The
+            return move does not depend on the outcome and is not delayed.
 
     Returns:
         circuit_moment: Total circuit execution time
@@ -233,37 +241,79 @@ def factory_angle_execution_parallel(
         """Handle RUS result simulation and post-teleportation routing."""
         logger.debug(f"Event: RUS_teleportation at t={local_moment}")
         qubit_factory_pairs = event["qubit_factory_pairs"]
+        if feedback_latency and "return_end" not in event:
+            # Gate just finished: start the outcome-independent return move
+            # now; the outcome reaches the controller feedback_latency later.
+            return_routing_batches = rus_post_teleportation(
+                event["routing_batches"],
+                factory_pool,
+                trivial_return=trivial_return,
+                decompose_move=False,
+            )
+            event["measured_at"] = local_moment
+            event["return_end"] = execute_movement(
+                return_routing_batches,
+                execution_log,
+                local_moment,
+                aod_earliest_available_time,
+                move_type="return_move",
+            )
+            heapq.heappush(
+                events, (local_moment + feedback_latency, next(counter) - 20, event)
+            )
+            return local_moment
         rus_simulation = simulate_RUS_injection(
             event["qubit_factory_pairs"], factory_pool, rng
         )
         write_rus_result_log(
             event["qubit_factory_pairs"],
             rus_simulation,
-            local_moment,
+            # the measurement itself happened when the gate ended
+            event.get("measured_at", local_moment),
             execution_log,
         )
-        local_moment = update_qubit_state_per_teleportation(
-            qubit_factory_pairs,
-            rus_simulation,
-            qubit_trackers,
-            execution_log,
-            local_moment,
-            aod_id=event["aod_id"],
-            logical_se_scheduler=logical_se_scheduler,
-        )
-        return_routing_batches = rus_post_teleportation(
-            event["routing_batches"],
-            factory_pool,
-            trivial_return=trivial_return,
-            decompose_move=False,
-        )
-        local_moment = execute_movement(
-            return_routing_batches,
-            execution_log,
-            local_moment,
-            aod_earliest_available_time,
-            move_type="return_move",
-        )
+        if "return_end" in event:
+            # The return move may already occupy the AOD the S correction
+            # would use, so give the correction the earliest free AOD.
+            s_aod = aod_earliest_available_time.index(min(aod_earliest_available_time))
+            s_start = max(local_moment, aod_earliest_available_time[s_aod])
+            local_moment = update_qubit_state_per_teleportation(
+                qubit_factory_pairs,
+                rus_simulation,
+                qubit_trackers,
+                execution_log,
+                s_start,
+                aod_id=s_aod,
+                logical_se_scheduler=logical_se_scheduler,
+            )
+            if local_moment > s_start:  # an S correction was inserted
+                aod_earliest_available_time[s_aod] = local_moment
+            else:
+                local_moment = event["measured_at"] + feedback_latency
+            local_moment = max(local_moment, event["return_end"])
+        else:
+            local_moment = update_qubit_state_per_teleportation(
+                qubit_factory_pairs,
+                rus_simulation,
+                qubit_trackers,
+                execution_log,
+                local_moment,
+                aod_id=event["aod_id"],
+                logical_se_scheduler=logical_se_scheduler,
+            )
+            return_routing_batches = rus_post_teleportation(
+                event["routing_batches"],
+                factory_pool,
+                trivial_return=trivial_return,
+                decompose_move=False,
+            )
+            local_moment = execute_movement(
+                return_routing_batches,
+                execution_log,
+                local_moment,
+                aod_earliest_available_time,
+                move_type="return_move",
+            )
         add_event(
             local_moment,
             next(counter) - 60,
@@ -373,12 +423,23 @@ def factory_angle_execution_parallel(
 
         elif event["type"] == "TMR_completion":
             factory_id_list = event["factory_list"]
+            if feedback_latency and not event.get("outcome_received"):
+                # The post-selection outcomes reach the controller later.
+                event["outcome_received"] = True
+                event["measured_at"] = local_moment
+                heapq.heappush(
+                    events, (local_moment + feedback_latency, next(counter), event)
+                )
+                continue
             logger.debug(
                 f"Event: TMR_completion with {len(factory_id_list)} factories at t={local_moment}"
             )
             simulate_TMR_preparation(factory_pool, rng, factory_id_list)
             execution_log = write_tmr_result_log(
-                factory_pool, circuit_moment, execution_log, factory_id_list
+                factory_pool,
+                event.get("measured_at", circuit_moment),
+                execution_log,
+                factory_id_list,
             )
             # Update factory state
             factory_list = [
