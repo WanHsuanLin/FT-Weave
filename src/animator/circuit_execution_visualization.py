@@ -1047,6 +1047,7 @@ def plot_star_execution_subfigures(
     factory_axis_label: str = "Factories",
     subfig_heading_fontsize: float | None = None,
     legend_row_index: int | None = None,
+    box_text_variants: tuple[bool, ...] = (True, False),
 ):
     """Plot multiple horizontal STAR timelines as stacked subfigures (shared time axis).
 
@@ -1061,6 +1062,8 @@ def plot_star_execution_subfigures(
     legend_row_index: stacked-panel index for the legend; default picks the row with most
         timeline whitespace on the shared x-axis
     Writes *save_path* (with box labels) and a ``_no_text`` sibling (no box labels).
+    *box_text_variants*: which variants to write: ``True`` = *save_path* with box
+    labels, ``False`` = the ``_no_text`` sibling. Default writes both.
     """
     if not row_plots:
         print("No row plots to render")
@@ -1124,7 +1127,7 @@ def plot_star_execution_subfigures(
     if output_dir:
         os.makedirs(output_dir, exist_ok=True)
 
-    for show_box_text in (True, False):
+    for show_box_text in box_text_variants:
         font_scale = _execution_timeline_font_scale(show_box_text=show_box_text)
         resolved_border_width = _execution_timeline_box_border_width(
             show_box_text=show_box_text,
@@ -1458,10 +1461,13 @@ def plot_star_timeline_movement_combined(
     panel_labels: list[str] | None = None,
     extra_legend_handles: list | None = None,
     legend_handler_map: dict | None = None,
+    box_text_variants: tuple[bool, ...] = (True, False),
 ) -> None:
     """Timeline (left) and trap-grid movement (right) for each execution setting.
 
     One row per setting; writes *save_path* and a ``_no_text`` sibling.
+    *box_text_variants*: which variants to write: ``True`` = *save_path* with box
+    labels, ``False`` = the ``_no_text`` sibling. Default writes both.
 
     *panel_labels*: optional labels for panels in row-major order
     ``[timeline_0, movement_0, timeline_1, movement_1, ...]`` (e.g. ``(a)``–``(d)``),
@@ -1545,7 +1551,7 @@ def plot_star_timeline_movement_combined(
     if output_dir:
         os.makedirs(output_dir, exist_ok=True)
 
-    for show_box_text in (True, False):
+    for show_box_text in box_text_variants:
         font_scale = _execution_timeline_font_scale(show_box_text=show_box_text)
         resolved_border_width = _execution_timeline_box_border_width(
             show_box_text=show_box_text,
@@ -2686,11 +2692,14 @@ def plot_star_t_cultivation_execution_subfigures(
     collapse_tmr: bool = True,
     box_border_width: float | None = None,
     no_text_box_border_width: float | None = None,
+    box_text_variants: tuple[bool, ...] = (True, False),
 ) -> None:
     """Stacked STAR (top) and T-cultivation (bottom) timelines on a shared time axis.
 
     Both rows use ``n_logical_qubits`` logical lanes and ``n_factories`` factory lanes.
     Writes *save_path* (with box labels) and a ``_no_text`` sibling (no box labels).
+    *box_text_variants*: which variants to write: ``True`` = *save_path* with box
+    labels, ``False`` = the ``_no_text`` sibling. Default writes both.
     """
     if not star_log or not t_log:
         print("STAR and T-cultivation execution logs are required")
@@ -2730,7 +2739,7 @@ def plot_star_t_cultivation_execution_subfigures(
     if output_dir:
         os.makedirs(output_dir, exist_ok=True)
 
-    for show_box_text in (True, False):
+    for show_box_text in box_text_variants:
         font_scale = _execution_timeline_font_scale(show_box_text=show_box_text)
         resolved_border_width = _execution_timeline_box_border_width(
             show_box_text=show_box_text,

@@ -7,8 +7,8 @@ highlighted on the timeline. Realtime-control events -- the points at which each
 policy must observe hardware outcomes and re-decide -- are marked on the
 timeline.
 
-The per-policy movement schedules are also written on their own, so the right
-panel can be re-laid out independently.
+Only ``fig07_synchronous_vs_asynchronous_no_text.pdf`` (no in-box labels) is
+written; that is the version in the paper.
 """
 
 import argparse
@@ -27,12 +27,10 @@ if _REPO_ROOT not in sys.path:
 from src.animator.circuit_execution_visualization import (
     _collapse_star_tmr_blocks,
     _trap_grid_block_legend_handles,
-    plot_star_execution_subfigures,
     plot_star_timeline_movement_combined,
 )
 from src.animator.rus_round_visualization import (
     build_rus_move_shade_specs,
-    plot_trap_grid_time_range,
 )
 from src.ds import FactoryPool, get_microarchitecture
 from src.star.analog_rotation_execution import factory_angle_execution
@@ -194,14 +192,10 @@ def _run_star_log(*, parallel_execution: bool):
 def main(
     *,
     output_pdf: str,
-    timeline_subfigures_pdf: str | None,
     figure_width: float,
     figure_vertical_stretch: float,
     suptitle: str | None,
     add_communication_markers: bool,
-    plot_rus_rounds: bool,
-    rus_sync_output_dir: str,
-    rus_async_output_dir: str,
     rus_code_distance: int,
     rus_movement_overlay: str,
     trap_window_start: float,
@@ -300,52 +294,12 @@ def main(
         movement_code_distance=rus_code_distance,
         movement_overlay=rus_movement_overlay,
         save_path=output_pdf,
+        box_text_variants=(False,),
         **combined_kwargs,
     )
     logging.info(
-        "Wrote timeline + movement figure: %s and %s",
-        output_pdf,
-        output_pdf.replace(".pdf", "_no_text.pdf"),
+        "Wrote timeline + movement figure: %s", output_pdf.replace(".pdf", "_no_text.pdf")
     )
-
-    if timeline_subfigures_pdf:
-        plot_star_execution_subfigures(
-            row_plots,
-            save_path=timeline_subfigures_pdf,
-            **timeline_kwargs,
-        )
-        logging.info(
-            "Wrote timeline-only subfigures: %s and %s",
-            timeline_subfigures_pdf,
-            timeline_subfigures_pdf.replace(".pdf", "_no_text.pdf"),
-        )
-
-    if plot_rus_rounds:
-        for label, log, out_dir in (
-            ("sync", sync_log, rus_sync_output_dir),
-            ("async", async_log, rus_async_output_dir),
-        ):
-            logging.info(
-                "RUS trap-grid (%s, t=%s–%s) -> %s",
-                label,
-                trap_window_start,
-                trap_window_end,
-                out_dir,
-            )
-            plot_trap_grid_time_range(
-                execution_log=log,
-                logic_qubit_locations=logic_locs,
-                magic_state_locations=magic_locs,
-                time_start=trap_window_start,
-                time_end=trap_window_end,
-                base_path=out_dir,
-                title_prefix=(
-                    f"{label.capitalize()} t=[{trap_window_start:g},{trap_window_end:g}]"
-                ),
-                code_distance=rus_code_distance,
-                movement_overlay=rus_movement_overlay,  # type: ignore[arg-type]
-            )
-
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
@@ -358,16 +312,8 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--output-pdf",
-        default=("output/figures/fig07_synchronous_vs_asynchronous_execution.pdf"),
-        help="Output path for the figure 7 timeline + movement PDF",
-    )
-    parser.add_argument(
-        "--timeline-subfigures-pdf",
-        default=None,
-        help=(
-            "If set, also write timeline-only stacked subfigures to this path "
-            "(e.g. ..._subfigures.pdf)"
-        ),
+        default=("output/figures/fig07_synchronous_vs_asynchronous.pdf"),
+        help="Output path; the figure is written to its ``_no_text`` sibling",
     )
     parser.add_argument(
         "--figure-width",
@@ -393,25 +339,6 @@ if __name__ == "__main__":
         "--no-communication-markers",
         action="store_true",
         help="Disable realtime-control marker lines",
-    )
-    parser.add_argument(
-        "--plot-rus-rounds",
-        action="store_true",
-        # default=False,
-        default=True,
-        help=(
-            "Trap-grid spatial PDFs for sync and async over the trap-window time range"
-        ),
-    )
-    parser.add_argument(
-        "--rus-sync-output-dir",
-        default="output/figures/fig07_movement_schedules/synchronous",
-        help="Output directory for the synchronous movement-schedule PDF",
-    )
-    parser.add_argument(
-        "--rus-async-output-dir",
-        default="output/figures/fig07_movement_schedules/asynchronous",
-        help="Output directory for the asynchronous movement-schedule PDF",
     )
     parser.add_argument(
         "--trap-window-start",
@@ -466,21 +393,39 @@ if __name__ == "__main__":
         default=0.22,
         help="Alpha for RUS move/return timeline shading",
     )
+    parser.add_argument(
+        "--tmr-success-rate",
+        type=float,
+        default=0.8,
+        help=(
+            "Fixed TMR preparation success probability for this illustrative "
+            "figure (default 0.8, the value the published figure was drawn "
+            "with). Pass a negative value to use the angle-dependent model "
+            "of the evaluation instead."
+        ),
+    )
     args = parser.parse_args()
+    from src.star.config import update_config as _update_star_config
+
+    # The published illustration was drawn with the distance-only matching.
+    from src.routing_aware_matching import set_teleport_assignment
+
+    set_teleport_assignment("distance")
+    _update_star_config(
+        TMR_SUCCESS_RATE_OVERRIDE=(
+            args.tmr_success_rate if args.tmr_success_rate >= 0 else None
+        )
+    )
     st = args.suptitle.strip()
     sync_rus_rounds = [
         int(x.strip()) for x in args.sync_rus_shade_rounds.split(",") if x.strip()
     ]
     main(
         output_pdf=args.output_pdf,
-        timeline_subfigures_pdf=args.timeline_subfigures_pdf,
         figure_width=args.figure_width,
         figure_vertical_stretch=args.figure_vertical_stretch,
         suptitle=st if st else None,
         add_communication_markers=not args.no_communication_markers,
-        plot_rus_rounds=args.plot_rus_rounds,
-        rus_sync_output_dir=args.rus_sync_output_dir,
-        rus_async_output_dir=args.rus_async_output_dir,
         rus_code_distance=args.rus_code_distance,
         rus_movement_overlay=args.rus_movement_overlay,
         trap_window_start=args.trap_window_start,

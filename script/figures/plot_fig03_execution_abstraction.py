@@ -138,12 +138,11 @@ def main(
         suptitle=suptitle,
         figure_width=figure_width,
         figure_vertical_stretch=figure_vertical_stretch,
+        # The paper's figure 3 (assembled in eftqc_arch.pptx) uses the version
+        # with the in-box labels.
+        box_text_variants=(True,),
     )
-    logging.info(
-        "Wrote STAR vs T-cultivation subfigures: %s and %s",
-        output_pdf,
-        output_pdf.replace(".pdf", "_no_text.pdf"),
-    )
+    logging.info("Wrote STAR vs T-cultivation subfigures: %s", output_pdf)
 
 
 if __name__ == "__main__":
@@ -155,7 +154,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--output-pdf",
-        default="output/figures/fig03_execution_abstraction_star_vs_t_cultivation.pdf",
+        default="output/figures/fig03_execution_abstraction.pdf",
         help="Output path for the figure 3 PDF",
     )
     parser.add_argument("--star-seed", type=int, default=40)
@@ -172,7 +171,29 @@ if __name__ == "__main__":
         default="Execution timeline: STAR vs T-cultivation",
         help="Figure suptitle (empty string to omit)",
     )
+    parser.add_argument(
+        "--tmr-success-rate",
+        type=float,
+        default=0.8,
+        help=(
+            "Fixed TMR preparation success probability for this illustrative "
+            "figure (default 0.8, the value the published figure was drawn "
+            "with). Pass a negative value to use the angle-dependent model "
+            "of the evaluation instead."
+        ),
+    )
     args = parser.parse_args()
+    from src.star.config import update_config as _update_star_config
+
+    # The published illustration was drawn with the distance-only matching.
+    from src.routing_aware_matching import set_teleport_assignment
+
+    set_teleport_assignment("distance")
+    _update_star_config(
+        TMR_SUCCESS_RATE_OVERRIDE=(
+            args.tmr_success_rate if args.tmr_success_rate >= 0 else None
+        )
+    )
     st = args.suptitle.strip()
     main(
         output_pdf=args.output_pdf,

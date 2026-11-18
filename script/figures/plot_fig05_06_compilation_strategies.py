@@ -6,12 +6,13 @@ assignment and movement optimizations, and the same plus resource
 rematerialization -- and writes:
 
 * figure 5, the three stacked execution timelines;
-* figure 6, the per-teleportation-round movement schedules on a distance-3
-  surface-code toy layout, one directory per strategy.
-
-Figure 6's three columns in the paper are the rounds highlighted in figure 5:
-round 1 for the baseline and optimized strategies, round 5 for the
-rematerialization strategy (see ``_ROW_RUS_MOVE_SHADE_ROUNDS``).
+* figure 5 (``fig05_compilation_strategies_no_text.pdf``), the three stacked
+  execution timelines without in-box labels;
+* the six figure 6 panels, the move and return schedules of the rounds
+  highlighted in figure 5 on a distance-3 surface-code toy layout: round 1 for
+  the baseline and optimized strategies, round 5 for the rematerialization
+  strategy (see ``_ROW_RUS_MOVE_SHADE_ROUNDS``). Figure 6 itself is assembled
+  from these panels in ``optimized_vs_unoptimized_exec_diagram.pptx``.
 """
 
 import argparse
@@ -158,12 +159,13 @@ def _plot_rus_rounds_for_rows(
     row_plots: list[tuple],
     *,
     rus_output_dir: str,
+    row_rounds: list[list[int]],
     code_distance: int,
     movement_overlay: str,
 ) -> None:
     os.makedirs(rus_output_dir, exist_ok=True)
-    for slug, (label, log, _nf, _nq, logic_locs, magic_locs, _placement) in zip(
-        _ROW_OUTPUT_SLUGS, row_plots
+    for slug, (label, log, _nf, _nq, logic_locs, magic_locs, _placement), rounds in zip(
+        _ROW_OUTPUT_SLUGS, row_plots, row_rounds
     ):
         base_path = os.path.join(rus_output_dir, slug)
         logging.info("RUS trap-grid figures for %s -> %s", label, base_path)
@@ -177,6 +179,7 @@ def _plot_rus_rounds_for_rows(
             movement_overlay=movement_overlay,  # type: ignore[arg-type]
             movement_color_early=RUS_TRAP_GRID_MOVEMENT_COLOR_EARLY,
             movement_color_late=RUS_TRAP_GRID_MOVEMENT_COLOR_LATE,
+            rounds_to_save=set(rounds),
         )
 
 
@@ -197,15 +200,15 @@ def main(
 ) -> None:
     row_plots = [
         (
-            "Unoptimized strategy",
+            "Vanilla FT-Weave",
             *_run_star_log(optimize_strategy=False, rng=rng),
         ),
         (
-            "Optimized strategy w/o resource rematerialization",
+            "Optimized FT-Weave w/o resource rematerialization",
             *_run_star_log(optimize_strategy=True, rng=rng),
         ),
         (
-            "Optimized strategy w/ resource rematerialization",
+            "Optimized FT-Weave w/ resource rematerialization",
             *_run_star_log(optimize_strategy=True, consider_skip_rus=2, rng=rng),
         ),
     ]
@@ -214,6 +217,7 @@ def main(
         _plot_rus_rounds_for_rows(
             row_plots,
             rus_output_dir=rus_output_dir,
+            row_rounds=_ROW_RUS_MOVE_SHADE_ROUNDS,
             code_distance=rus_code_distance,
             movement_overlay=rus_movement_overlay,
         )
@@ -256,8 +260,11 @@ def main(
         row_time_shades=row_time_shades,
         show_factory_yticks=False,
         legend_row_index=len(timeline_rows) // 2,
+        box_text_variants=(False,),
     )
-    logging.info("Wrote STAR execution subfigures: %s", output_pdf)
+    logging.info(
+        "Wrote STAR execution subfigures: %s", output_pdf.replace(".pdf", "_no_text.pdf")
+    )
 
 
 if __name__ == "__main__":
@@ -271,7 +278,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--output-pdf",
-        default=("output/figures/fig05_execution_timeline_compilation_strategies.pdf"),
+        default=("output/figures/fig05_compilation_strategies.pdf"),
         help="Output path for the figure 5 timeline PDF",
     )
     parser.add_argument(
@@ -304,11 +311,11 @@ if __name__ == "__main__":
         "--plot-rus-rounds",
         action="store_true",
         default=True,
-        help="Also write per-RUS trap-grid move/return PDFs (sync-style isolation)",
+        help="Also write the figure 6 move/return panels of the highlighted rounds",
     )
     parser.add_argument(
         "--rus-output-dir",
-        default="output/figures/fig06_movement_schedules",
+        default="output/figures/fig06_compilation_strategies_movement_schedules",
         help="Directory for the figure 6 per-round movement-schedule PDFs",
     )
     parser.add_argument(
@@ -342,7 +349,29 @@ if __name__ == "__main__":
             "(default: 1|1,5|5 for the three strategy rows)"
         ),
     )
+    parser.add_argument(
+        "--tmr-success-rate",
+        type=float,
+        default=0.8,
+        help=(
+            "Fixed TMR preparation success probability for this illustrative "
+            "figure (default 0.8, the value the published figure was drawn "
+            "with). Pass a negative value to use the angle-dependent model "
+            "of the evaluation instead."
+        ),
+    )
     args = parser.parse_args()
+    from src.star.config import update_config as _update_star_config
+
+    # The published illustration was drawn with the distance-only matching.
+    from src.routing_aware_matching import set_teleport_assignment
+
+    set_teleport_assignment("distance")
+    _update_star_config(
+        TMR_SUCCESS_RATE_OVERRIDE=(
+            args.tmr_success_rate if args.tmr_success_rate >= 0 else None
+        )
+    )
     st = args.suptitle.strip()
     rng = args.rng
     row_rus_shade_rounds = [

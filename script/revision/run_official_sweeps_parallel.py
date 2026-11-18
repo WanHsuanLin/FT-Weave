@@ -132,16 +132,34 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--trials", type=int, default=30)
     parser.add_argument("--workers", type=int, default=max(1, os.cpu_count() - 2))
+    parser.add_argument(
+        "--only",
+        choices=["star", "t_cultivation"],
+        help="Run only this architecture's sweep; leave the other CSVs untouched.",
+    )
+    parser.add_argument(
+        "--out-dir",
+        default=REL_OUT,
+        help="Directory (relative to the repository root) for the result CSVs.",
+    )
+    parser.add_argument(
+        "--star-code-distances",
+        type=int,
+        nargs="+",
+        default=None,
+        help="Restrict the STAR sweep to these code distances.",
+    )
     args = parser.parse_args()
 
     import script.evaluation_fidelity_star as ms
     import script.evaluation_fidelity_t_cultivation as mt
 
-    dest = os.path.join(_REPO_ROOT, REL_OUT)
+    dest = os.path.join(_REPO_ROOT, args.out_dir)
+    os.makedirs(dest, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix="ftweave_sweep_")
     star_jobs, t_jobs = [], []
     # Sequential STAR order: code distance -> layout -> n_aods -> setting -> trial.
-    for d in ms.CODE_DISTANCES:
+    for d in args.star_code_distances or ms.CODE_DISTANCES:
         for layout in ms.QUBIT_LAYOUTS:
             w = os.path.join(tmp, f"star_{len(star_jobs):03d}")
             star_jobs.append(("star", (w, d, layout, args.trials)))
@@ -150,11 +168,17 @@ def main() -> None:
         for si in range(3):
             for layout in mt.QUBIT_LAYOUTS:
                 w = os.path.join(tmp, f"t_{len(t_jobs):03d}")
-                t_jobs.append(("t", (w, placement, si, layout, args.trials)))
+                t_jobs.append(
+                    ("t", (w, placement, si, layout, args.trials))
+                )
 
+    if args.only == "star":
+        t_jobs = []
+    elif args.only == "t_cultivation":
+        star_jobs = []
     jobs = star_jobs + t_jobs
     # Largest problems first so the pool stays balanced.
-    order = sorted(range(len(jobs)), key=lambda i: -jobs[i][1][-2][0])
+    order = sorted(range(len(jobs)), key=lambda i: -jobs[i][1][-3][0])
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         futures = [pool.submit(_run, jobs[i]) for i in order]
@@ -162,10 +186,10 @@ def main() -> None:
             fut.result()
             print(f"  shard {k + 1}/{len(jobs)} done  {time.time() - t0:.0f}s", flush=True)
 
-    for name in STAR_FILES:
+    for name in STAR_FILES if star_jobs else []:
         n = _concat([j[1][0] for j in star_jobs], name, dest)
         print(f"{name}: {n} rows")
-    for name in T_FILES:
+    for name in T_FILES if t_jobs else []:
         n = _concat([j[1][0] for j in t_jobs], name, dest)
         print(f"{name}: {n} rows")
     shutil.rmtree(tmp)

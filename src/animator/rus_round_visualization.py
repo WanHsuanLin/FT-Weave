@@ -2430,9 +2430,14 @@ def plot_all_rus_rounds(
     ] = TRAP_GRID_MOVEMENT_OVERLAY,
     movement_color_early: str = TRAP_GRID_MOVEMENT_COLOR_EARLY,
     movement_color_late: str = TRAP_GRID_MOVEMENT_COLOR_LATE,
+    rounds_to_save: set[int] | None = None,
 ) -> None:
     """
     Plot all RUS rounds and save to separate PDF files.
+
+    *rounds_to_save*: 1-based round numbers to write (trap-grid style only).
+    Every round is still computed, because each round moves the resource
+    states that the next one starts from. ``None`` writes every round.
 
     Creates one PDF file per RUS round, showing the 2D layout with factory-to-qubit
     assignments, angles, and success/failure status.
@@ -2482,6 +2487,11 @@ def plot_all_rus_rounds(
             )
             current_locs = updated_locations
 
+            if rounds_to_save is not None and round_idx + 1 not in rounds_to_save:
+                for fig in (fig_move, fig_return):
+                    if fig is not None:
+                        plt.close(fig)
+                continue
             _save_trap_grid_round_figures(
                 fig_move=fig_move,
                 fig_return=fig_return,

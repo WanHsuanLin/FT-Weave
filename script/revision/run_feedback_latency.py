@@ -173,7 +173,6 @@ def summarize(out_dir: str) -> None:
     fig.tight_layout()
     path = os.path.join(out_dir, "feedback_latency.pdf")
     fig.savefig(path)
-    fig.savefig(path.replace(".pdf", ".png"), dpi=160)
 
     wide = out.pivot_table(index=["n_qubits", "n_aods", "feedback_latency"],
                            columns="policy", values="mean_qec_cycles")

@@ -51,11 +51,16 @@ from src.tfim_logical import generate_one_layer_2d_tfim_circuit_cz
 #
 # ``SETTINGS`` is the sweep run by ``__main__``; the first four entries are the
 # compilation strategies compared in figures 8 and 9 (mirrored, in the same
-# order, by ``SETTINGS`` in ``script/figures/plot_fig08_09_execution_time.py``). The fifth is the
+# order, by ``SETTINGS`` in ``script/figures/plot_fig09_runtime_profiles.py``). The fifth is the
 # high-parallelism strategy used for the runtime profile and for every
 # fidelity comparison in the appendix.
 SETTINGS = [
-    ("seperate_region_row", False, True, 0, False, False),  # Baseline
+    # A 7th element ``True`` selects the fully static schedule
+    # (``static_schedule`` of ``factory_angle_execution``): qubit i keeps factory
+    # i and teleportation moves follow a fixed row-by-row order with a success
+    # mask, so nothing is scheduled at runtime.
+    ("seperate_region_row", False, True, 0, False, False, True),  # Baseline (static)
+    ("seperate_region_row", False, True, 0, False, False),  # + Dynamic angle assignment
     ("seperate_region_row", False, False, 0, True, False),  # + Routing opt.
     ("col_based", True, False, 2, False, True),  # Greedy exec. (+ microarch. opt.)
     ("col_based", False, False, 2, True, False),  # High parallelism exec.
@@ -63,16 +68,18 @@ SETTINGS = [
 ]
 
 # Setting used for every STAR curve in the appendix fidelity figures. Must stay
-# a member of ``SETTINGS``; ``script/figures/plot_fig10_overall_infidelity.py`` imports it.
+# a member of ``SETTINGS``; ``script/figures/plot_fig12_overall_infidelity.py`` imports it.
 MAIN_SETTINGS = [
-    ("col_based", True, False, 2, True, False),
+    # Full FT-Weave configuration: interleaved layout, optimized return with
+    # move decomposition, rematerialization, synchronous, no lookahead angles.
+    ("col_based", False, False, 2, True, False),
 ]
 
 # Sweep axes shared by the fidelity and profiling CSVs.
 QUBIT_LAYOUTS = [(4, 4), (6, 6), (8, 8), (10, 10)]  # 16, 36, 64, 100 qubits
 CODE_DISTANCES = [7, 9, 13]
 N_AODS = [1, 2, 3, 5]
-TRIALS_PER_CONFIG = 10
+TRIALS_PER_CONFIG = 30
 # Logical-qubit syndrome-extraction cadence, in cycles. Drives the ``SE_q``
 # events that the simulator folds into ``fidelity_idle``.
 LOGICAL_SE_INTERVAL = 10
@@ -219,14 +226,16 @@ def run_evaluation_star(params: dict, logical_error_models, analyze_result: bool
             for n_cols, n_rows in params["qubit_layout"]:
                 for J, h, dt, n_trotter in params["tfim"]:
                     for n_aods in params["n_aods"]:
-                        for (
-                            placement,
-                            prepare_lookahead_angles,
-                            trivial_ret,
-                            skip_rus,
-                            decompose_move,
-                            parallel_execution,
-                        ) in params["settings"]:
+                        for setting in params["settings"]:
+                            (
+                                placement,
+                                prepare_lookahead_angles,
+                                trivial_ret,
+                                skip_rus,
+                                decompose_move,
+                                parallel_execution,
+                            ) = setting[:6]
+                            static_schedule = len(setting) > 6 and bool(setting[6])
                             for trial in range(params["trials_per_config"]):
                                 rng = np.random.default_rng(42 + trial)
                                 config = {
@@ -239,6 +248,8 @@ def run_evaluation_star(params: dict, logical_error_models, analyze_result: bool
                                     "rng": rng,
                                     "save_log": False,
                                 }
+                                if static_schedule:
+                                    config["static_schedule"] = True
                                 print(
                                     "Compile setting:",
                                     {**config, "placement": placement},
@@ -314,6 +325,7 @@ def run_evaluation_star(params: dict, logical_error_models, analyze_result: bool
                                     "decompose_move": decompose_move,
                                     "parallel_execution": parallel_execution,
                                     "prepare_lookahead_angles": prepare_lookahead_angles,
+                                    "static_schedule": static_schedule,
                                     "logical_se_interval": logical_se_interval,
                                     "total_depth": total_depth,
                                     **result,
@@ -337,7 +349,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description=(
             "STAR fidelity + runtime evaluation sweep. Writes the CSVs consumed "
-            "by script/figures/plot_fig10_overall_infidelity.py and script/figures/plot_fig08_09_execution_time.py."
+            "by script/figures/plot_fig12_overall_infidelity.py and script/figures/plot_fig09_runtime_profiles.py."
         )
     )
     parser.add_argument(

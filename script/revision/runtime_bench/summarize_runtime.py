@@ -161,7 +161,6 @@ def main() -> int:
     fig.tight_layout()
     fig_path = os.path.join(args.dir, "runtime_scaling.pdf")
     fig.savefig(fig_path)
-    fig.savefig(fig_path.replace(".pdf", ".png"), dpi=160)
     print(f"Wrote {fig_path}")
     return 0
 

@@ -61,19 +61,24 @@ MAIN_COMPILE_SETTING = (False, True, True)
 
 # Ablation grid for figures 8 and 9: each entry pairs a microarchitecture with a
 # compile setting, so it cannot be expressed as a plain cross product. Mirrors
-# ``_T_SETTING_ABLATION_GRID`` in ``script/figures/plot_fig08_09_execution_time.py`` (same order).
+# ``_T_SETTING_ABLATION_GRID`` in ``script/figures/plot_fig09_runtime_profiles.py`` (same order).
 #   (placement, trivial_return, decompose_move, redistribute_stage1_success)
 ABLATION_GRID = [
-    ("seperate_region_row", True, False, False),  # Sync. execution
+    # An optional 5th element selects an execution mode of
+    # ``t_cultivation_execution``: "static_schedule" (fully static baseline) or
+    # "rematerialize" (resource rematerialization).
+    ("seperate_region_row", True, False, False, "static_schedule"),  # Static baseline
+    ("seperate_region_row", True, False, False),  # Realtime baseline
     ("seperate_region_row", False, True, False),  # + Routing opt.
     ("col_based", False, True, False),  # + Microarch. opt.
     ("col_based", False, True, True),  # + Check-stage patch redist.
+    ("col_based", False, True, True, "rematerialize"),  # + Resource rematerialization
 ]
 
 # Sweep axes shared with the STAR evaluation.
 QUBIT_LAYOUTS = [(4, 4), (6, 6), (8, 8), (10, 10)]  # 16, 36, 64, 100 qubits
 N_AODS = [1, 2, 3, 5]
-TRIALS_PER_CONFIG = 10
+TRIALS_PER_CONFIG = 30
 # Logical-qubit syndrome-extraction cadence, in cycles.
 LOGICAL_SE_INTERVAL = 10
 # Gridsynth approximation accuracy (per-Rz target operator distance); the per-Rz
@@ -177,6 +182,8 @@ def run_evaluation_t_cultivation(
         "trivial_return",
         "decompose_move",
         "redistribute_stage1_success",
+        "static_schedule",
+        "rematerialize",
         "total_time",
         "movement_time",
         "return_movement_time",
@@ -210,6 +217,8 @@ def run_evaluation_t_cultivation(
         "trivial_return",
         "decompose_move",
         "redistribute_stage1_success",
+        "static_schedule",
+        "rematerialize",
         "J",
         "h",
         "dt",
@@ -273,11 +282,13 @@ def run_evaluation_t_cultivation(
                             )
                         )
                         for n_aods in params["n_aods"]:
-                            for (
-                                trivial_ret,
-                                decompose_move,
-                                redistribute_s1,
-                            ) in compile_settings:
+                            for compile_setting in compile_settings:
+                                trivial_ret, decompose_move, redistribute_s1 = (
+                                    compile_setting[:3]
+                                )
+                                mode = compile_setting[3] if len(compile_setting) > 3 else ""
+                                static_schedule = mode == "static_schedule"
+                                rematerialize = mode == "rematerialize"
                                 for trial in range(params["trials_per_config"]):
                                     trial_seed = 42 + trial
                                     rng = np.random.default_rng(trial_seed)
@@ -298,6 +309,10 @@ def run_evaluation_t_cultivation(
                                         "decompose_move": decompose_move,
                                         "redistribute_stage1_success": redistribute_s1,
                                     }
+                                    if static_schedule:
+                                        config["static_schedule"] = True
+                                    if rematerialize:
+                                        config["rematerialize"] = True
                                     if verbose:
                                         n_trials = params["trials_per_config"]
                                         print(
@@ -399,6 +414,8 @@ def run_evaluation_t_cultivation(
                                             "trivial_return": trivial_ret,
                                             "decompose_move": decompose_move,
                                             "redistribute_stage1_success": redistribute_s1,
+                                            "static_schedule": static_schedule,
+                                            "rematerialize": rematerialize,
                                             "J": J,
                                             "h": h,
                                             "dt": dt,
@@ -454,8 +471,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description=(
             "T-cultivation fidelity + runtime evaluation sweep. Writes the CSVs "
-            "consumed by script/figures/plot_fig10_overall_infidelity.py and "
-            "script/figures/plot_fig08_09_execution_time.py."
+            "consumed by script/figures/plot_fig12_overall_infidelity.py and "
+            "script/figures/plot_fig09_runtime_profiles.py."
         )
     )
     parser.add_argument(
