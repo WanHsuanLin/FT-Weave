@@ -66,6 +66,7 @@ def _build_star_profiling_row(
         "decompose_move": config["decompose_move"],
         "prepare_lookahead_angles": config.get("prepare_lookahead_angles", True),
         "parallel_execution": parallel_execution,
+        "static_schedule": bool(config.get("static_schedule", False)),
         "total_time": profiling_result["total_time"],
         "movement_time": profiling_result["ops"]["move"]["circuit_time"],
         "return_movement_time": profiling_result["ops"]["return_move"]["circuit_time"],

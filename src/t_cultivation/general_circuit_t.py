@@ -49,6 +49,10 @@ def build_t_exec_kwargs(
             config.get("redistribute_stage1_success", True)
         ),
     }
+    if config.get("static_schedule"):
+        exec_kwargs["static_schedule"] = True
+    if config.get("rematerialize"):
+        exec_kwargs["rematerialize"] = True
     if "num_subfactories" in config:
         exec_kwargs["num_subfactories"] = config["num_subfactories"]
     if "synchronize_factory_execution" in config:
@@ -124,6 +128,8 @@ def _build_t_profiling_row(
         "redistribute_stage1_success": bool(
             config.get("redistribute_stage1_success", True)
         ),
+        "static_schedule": bool(config.get("static_schedule", False)),
+        "rematerialize": bool(config.get("rematerialize", False)),
         "total_time": profiling_result["total_time"],
         "movement_time": _op_circuit_time("move"),
         "return_movement_time": _op_circuit_time("return_move"),

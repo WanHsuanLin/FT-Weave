@@ -3,9 +3,18 @@ from collections import defaultdict
 import numpy as np
 from ...ds import QubitAngleTracker
 
+from src.star import config as star_cfg
 from src.star.simulation import (
     calculate_success_rate,
 )
+
+
+def _attempts_per_state(angle: float, code_distance: int) -> float:
+    """Expected preparation attempts per delivered state, used to weight the
+    factory shares. 1 for every angle when the allocation is uniform."""
+    if not star_cfg.SUCCESS_RATE_AWARE_ALLOCATION:
+        return 1.0
+    return 1 / calculate_success_rate(angle, code_distance)
 
 
 def get_angles_for_preparation(
@@ -28,15 +37,11 @@ def get_angles_for_preparation(
     sum_demands = 0
     for qubit, tracker in qubit_trackers.items():
         level_demand = 1
-        if tracker.waiting_for_rus:
-            level_demand = 2
-
         for level in demand_level_range:
             angle = tracker.get_angle_level(level)
             if np.isclose(angle, 0.0, atol=1e-8):
                 continue
-            success_rate = calculate_success_rate(angle, code_distance)
-            demand = level_demand / success_rate
+            demand = level_demand * _attempts_per_state(angle, code_distance)
             level_demand /= 2
             qubit_demands[qubit] += demand
             sum_demands += demand
@@ -65,13 +70,12 @@ def get_angles_for_preparation(
             if np.isclose(angle, 0.0, atol=1e-8):
                 continue
             # assert angle > 0
-            success_rate = calculate_success_rate(angle, code_distance)
             # if qubit == 7:
             #     print("angle")
             #     print(angle)
             #     print("success_rate")
             #     print(success_rate)
-            demand = level_demand / success_rate
+            demand = level_demand * _attempts_per_state(angle, code_distance)
             if level > 1 and allocation[qubit] < sum_demands:
                 break
             demands[level] = demand

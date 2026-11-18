@@ -1,4 +1,5 @@
 import numpy as np
+from . import config as star_cfg
 from .config import (
     TELEPORTATION_SUCCESS_RATE,
 )
@@ -80,10 +81,12 @@ def simulate_TMR_preparation(
     for factory_id in factory_id_list:
         factory = factory_pool.get_factory_by_id(factory_id)
         if factory.success_rate is not None:
-            # outcome = simulate_angle_preparation(factory.success_rate, rng)
-            outcome = (
-                rng.random() < 0.8
-            )  # ! override with success rate to test RUS visualization
+            success_rate = (
+                factory.success_rate
+                if star_cfg.TMR_SUCCESS_RATE_OVERRIDE is None
+                else star_cfg.TMR_SUCCESS_RATE_OVERRIDE
+            )
+            outcome = simulate_angle_preparation(success_rate, rng)
             factory.set_tmr_state(outcome)
             # if outcome:
             #     count += 1

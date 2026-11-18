@@ -115,9 +115,32 @@ def execute_rus_teleportation(
     execution_log: list,
     aod_id: int,
     logical_se_scheduler: LogicalSEScheduler | None = None,
+    bare_gate: bool = False,
 ):
+    """Write the teleportation CNOT; returns the time it ends.
+
+    ``bare_gate`` writes the gate alone (zero duration, no SE round): the
+    caller schedules the post-CNOT SE of the target qubits (``post_cnot_se``).
+    """
     factories = [factory_id for _, factory_id in qubit_factory_pairs]
     qubits = [qubit for qubit, _ in qubit_factory_pairs]
+    if bare_gate:
+        if logical_se_scheduler is not None:
+            logical_se_scheduler.force_due(
+                circuit_moment, aod_id, execution_log, include_current=False
+            )
+        execution_log.append(
+            build_event(
+                start_time=circuit_moment,
+                end_time=circuit_moment,
+                factories=factories,
+                operation="CNOT",
+                aod_assignment=aod_id,
+                targets=qubits,
+                move_vecs=None,
+            )
+        )
+        return circuit_moment
     if logical_se_scheduler is not None:
         # If any qubit missed the hard SE deadline before this CNOT starts,
         # emit those SE_q rounds first. A target whose deadline is exactly the
@@ -146,6 +169,33 @@ def execute_rus_teleportation(
         logical_se_scheduler.reset(qubits, end_time)
         logical_se_scheduler.piggyback(circuit_moment, aod_id, execution_log)
     return end_time
+
+
+def post_cnot_se(
+    qubits: list[int],
+    start_time: float,
+    execution_log: list,
+    aod_id: int,
+    logical_se_scheduler: LogicalSEScheduler | None = None,
+) -> float:
+    """SE round of ``qubits`` after a bare CNOT; returns the time it ends."""
+    from src.star.config import SE_TIME
+
+    if logical_se_scheduler is not None:
+        logical_se_scheduler.force_now(qubits, start_time, aod_id, execution_log)
+    else:
+        execution_log.append(
+            build_event(
+                start_time=start_time,
+                end_time=start_time + SE_TIME,
+                factories=[],
+                operation="SE_q",
+                aod_assignment=aod_id,
+                targets=sorted(set(int(q) for q in qubits)),
+                move_vecs=None,
+            )
+        )
+    return start_time + SE_TIME
 
 
 def execute_movement(

@@ -14,6 +14,13 @@ from src.star.config import (
 
 from scipy.optimize import brentq
 
+from src.star import config as star_cfg
+
+# Target angles are rounded to 7 decimals by the executors, so an angle that is
+# an exact multiple of pi/2 after a correction carries a residual of up to
+# ~1e-7. Anything below this tolerance is treated as zero (pure S correction).
+ANGLE_RESIDUAL_TOL = 1e-6
+
 
 # ============================================================================
 # DATA STRUCTURES
@@ -78,6 +85,21 @@ def convert_logical_angle_to_physical_angle(
         logical_angle, recovered_logical_angle, atol=tol
     ), f"Failed to recover logical angle: expected {logical_angle}, got {recovered_logical_angle}"
     return physical_angle
+
+
+def _resource_s_level(doubled_angle: float) -> float | None:
+    """Next target when S corrections are resource states, else ``None``.
+
+    ``doubled_angle`` is the correction left by a failed teleportation. A
+    correction of pi/2 is kept as a rotation (unchanged), a correction of pi is
+    a Pauli (0.0); any other angle follows the regular rule.
+    """
+    magnitude = abs(doubled_angle)
+    if abs(magnitude - ANGLE_S) < ANGLE_RESIDUAL_TOL:
+        return doubled_angle
+    if abs(magnitude - 2 * ANGLE_S) < ANGLE_RESIDUAL_TOL or magnitude < ANGLE_RESIDUAL_TOL:
+        return 0.0
+    return None
 
 
 class FactoryState(Enum):
@@ -191,6 +213,15 @@ class QubitAngleTracker:
         return physical_angle
 
     def double_target_angle(self) -> bool:
+        if star_cfg.S_CORRECTION_VIA_RESOURCE:
+            doubled = _resource_s_level(self.target_angle * 2)
+            if doubled is not None:
+                # pi/2 stays a rotation to teleport (an S resource state); pi
+                # is a Z, tracked in the Pauli frame.
+                self.target_angle = doubled
+                if doubled == 0.0:
+                    self.target_physical_angle = 0.0
+                return False
         self.target_angle *= 2
         # diff_s = self.target_angle - ANGLE_S
         diff_s = abs(self.target_angle) - ANGLE_T
@@ -205,6 +236,11 @@ class QubitAngleTracker:
                 self.target_angle -= ANGLE_S
             else:
                 self.target_angle += ANGLE_S
+            if abs(self.target_angle) < ANGLE_RESIDUAL_TOL:
+                # The correction is exactly an S gate (e.g. a failed T
+                # teleportation): nothing is left to rotate.
+                self.target_angle = 0.0
+                self.target_physical_angle = 0.0
 
         # self.target_physical_angle = self._get_physical_angle_cached(
         #     self.target_angle, self.code_distance
@@ -232,6 +268,11 @@ class QubitAngleTracker:
         """Get the angle corresponding to a specific level."""
         logical_angle = self.target_angle
         for i in range(level):
+            if star_cfg.S_CORRECTION_VIA_RESOURCE:
+                doubled = _resource_s_level(logical_angle * 2)
+                if doubled is not None:
+                    logical_angle = doubled
+                    continue
             logical_angle *= 2
             diff_s = abs(logical_angle) - ANGLE_T
             if diff_s > 0:
@@ -239,6 +280,8 @@ class QubitAngleTracker:
                     logical_angle -= ANGLE_S
                 else:
                     logical_angle += ANGLE_S
+                if abs(logical_angle) < ANGLE_RESIDUAL_TOL:
+                    logical_angle = 0.0
         if logical:
             return logical_angle
         if np.isclose(logical_angle, 0.0, atol=1e-8):

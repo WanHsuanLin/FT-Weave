@@ -10,8 +10,12 @@ def solve_return_move(
     routing_batches: list[list[tuple]],
     factory_pool: FactoryPool | TFactoryPool,
     decompose_move: bool = True,
+    reassign: bool = True,
 ) -> list[list[tuple[int, int, int, int, int, int]]]:
     """
+    ``reassign=False`` keeps every factory's own vacated spot as its return
+    location (the forward matching reversed) and only redoes the batching.
+
     Relax routing: used to move factories back to the empty spot after CNOT.
     In this case, we don't need to worry ghost spot.
     Args;
@@ -28,7 +32,14 @@ def solve_return_move(
     # print(empty_locations)
     # print("initial_locations")
     # print(initial_locations)
-    assignments = find_return_location(initial_locations, empty_locations)
+    if reassign:
+        assignments = find_return_location(initial_locations, empty_locations)
+    else:
+        assignments = [
+            (factory_id, x_q, y_q, x_f, y_f)
+            for batches in routing_batches
+            for _, x_q, y_q, factory_id, x_f, y_f in batches
+        ]
     # update factory assignment
     for factory_id, x_src, y_src, x_dst, y_dst in assignments:
         factory = factory_pool.get_factory_by_id(factory_id)

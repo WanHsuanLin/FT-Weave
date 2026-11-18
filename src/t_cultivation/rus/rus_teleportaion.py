@@ -6,7 +6,13 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 from src.ds import TFactoryPool, move_duration
+from src.routing_aware_matching import (
+    candidate_methods,
+    pick_routed_candidate,
+    row_first_matching,
+)
 from src.star.rus.rus_routing import two_layer_routing
+from src.star.rus.rus_teleportaion import row_by_row_routing
 from src.t_cultivation.config import RUS_ASSIGNMENT_CRITICAL_PATH_WEIGHT
 
 
@@ -18,9 +24,15 @@ def rus_teleportation(
     qubit_to_node: Optional[dict[int, int]] = None,
     longest_path_to_sink: Optional[list[int]] = None,
     critical_path_weight: Optional[float] = None,
+    static_owner: Optional[dict[int, int]] = None,
+    n_aods: int = 1,
 ) -> tuple[list[tuple[int, int]], list[list[tuple[int, int, int, int, int, int]]]]:
     """
     Match qubits needing T injection to factories.
+
+    With ``static_owner`` (factory id -> qubit, the static schedule) a qubit only
+    consumes states of its own factories and the moves follow the fixed
+    row-by-row order (no assignment or routing problem is solved).
 
     ``available_factory_ids`` must list **every** factory that currently holds a
     ready magic state (in the scheduler, all ``WAIT_FOR_RUS`` factories), not only
@@ -28,6 +40,30 @@ def rus_teleportation(
     ``num_factories > num_qubits``, unused factories from a previous assignment
     are excluded and later T gates on the same qubit cannot use them.
     """
+
+    if static_owner is not None:
+        ready: dict[int, list[int]] = {}
+        for factory_id in available_factory_ids:
+            ready.setdefault(static_owner[factory_id], []).append(factory_id)
+        qubit_factory_pairs = []
+        for q in qubits_to_teleport:
+            if q in ready:
+                x_q, y_q = logic_qubit_locations[q]
+                best = min(
+                    ready[q],
+                    key=lambda f: (
+                        move_duration(
+                            x_q, y_q, *factory_pool.get_factory_by_id(f).location
+                        ),
+                        f,
+                    ),
+                )
+                qubit_factory_pairs.append((q, best))
+        if not qubit_factory_pairs:
+            return [], []
+        return qubit_factory_pairs, row_by_row_routing(
+            factory_pool, logic_qubit_locations, qubit_factory_pairs
+        )
 
     available_factories = {}
     for factory_id in available_factory_ids:
@@ -38,22 +74,24 @@ def rus_teleportation(
         if critical_path_weight is None
         else critical_path_weight
     )
-    qubit_factory_pairs = assign_teleportation(
-        qubits_to_teleport,
-        logic_qubit_locations,
-        available_factories,
-        qubit_to_node=qubit_to_node,
-        longest_path_to_sink=longest_path_to_sink,
-        critical_path_weight=w,
-    )
-    if not qubit_factory_pairs:
-        return [], []
-
-    routing_batches = two_layer_routing(
-        factory_pool, logic_qubit_locations, qubit_factory_pairs
-    )
-
-    return qubit_factory_pairs, routing_batches
+    # Real-time matching: build the candidate matchings, route each, and keep
+    # the one whose forward moves need the least AOD time.
+    candidates = []
+    for method in candidate_methods():
+        pairs = assign_teleportation(
+            qubits_to_teleport,
+            logic_qubit_locations,
+            available_factories,
+            qubit_to_node=qubit_to_node,
+            longest_path_to_sink=longest_path_to_sink,
+            critical_path_weight=w,
+            method=method,
+        )
+        if pairs:
+            candidates.append(
+                (pairs, two_layer_routing(factory_pool, logic_qubit_locations, pairs))
+            )
+    return pick_routed_candidate(candidates, n_aods)
 
 
 def assign_teleportation(
@@ -63,6 +101,7 @@ def assign_teleportation(
     qubit_to_node: Optional[dict[int, int]] = None,
     longest_path_to_sink: Optional[list[int]] = None,
     critical_path_weight: float = 0.0,
+    method: str = "distance",
 ) -> list[tuple[int, int]]:
     """
     Find optimal factory-to-qubit assignment minimizing total cost.
@@ -92,6 +131,10 @@ def assign_teleportation(
     """
     if not qubits_to_teleport or not available_factories:
         return []
+    if method == "row_first":
+        return row_first_matching(
+            {q: qubit_locations[q] for q in qubits_to_teleport}, available_factories
+        )
 
     # Create cost matrix: rows are qubits, columns are factories
     qubit_list = list(qubits_to_teleport)

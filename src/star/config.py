@@ -24,6 +24,28 @@ THRESHOLD_HIGH_RUS = 5
 ANGLE_S = np.pi / 2
 ANGLE_T = np.pi / 4
 LOGICAL_SE_INTERVAL: int | None = None
+# TMR preparation success probability. ``None`` (default) uses the
+# angle- and distance-dependent model ``simulation.calculate_success_rate``;
+# a float fixes it for every preparation (used by the illustrative timeline
+# figures 3, 5, 6 and 7, which were drawn with 0.8).
+TMR_SUCCESS_RATE_OVERRIDE: float | None = None
+# How a correction of exactly pi/2 is applied. ``False`` (default, the Trotter
+# evaluation): an S gate on the logical qubit, one SE cycle, no resource.
+# ``True`` (distillation): the S is itself an analog-rotation resource state,
+# prepared on a factory and teleported like any other angle; if that
+# teleportation fails the remaining correction is a Z (Pauli frame, free).
+S_CORRECTION_VIA_RESOURCE: bool = False
+# Syndrome extraction after a teleportation CNOT. ``False`` (default, the
+# Trotter evaluation): the CNOT takes ``CNOT_TIME`` and contains its SE round.
+# ``True`` (distillation): the CNOT is a bare gate; the resource patch returns
+# and the post-CNOT SE round of the target qubits then runs together with the
+# first SE round of the next preparation, so it costs the factories no time.
+ALIGN_CNOT_SE: bool = False
+# How idle factories are divided among the waiting qubits each round.
+# ``True`` (default): in proportion to the expected number of preparation
+# attempts, 1 / success rate of the qubit's angle. ``False``: uniformly, one
+# share per waiting qubit, ignoring the success rate (real-time baseline).
+SUCCESS_RATE_AWARE_ALLOCATION: bool = True
 
 
 def update_config(**kwargs):
@@ -46,6 +68,8 @@ def update_config(**kwargs):
     global TMR_P, TMR_Q, TMR_PREPARATION_TIME, CNOT_TIME, SE_TIME
     global TELEPORTATION_SUCCESS_RATE, LOOKAHEAD_THRESHOLD, LOOKAHEAD_LEVEL
     global PRECISION, LARGE_ANGLE_LIMIT, LOGICAL_SE_INTERVAL
+    global TMR_SUCCESS_RATE_OVERRIDE, S_CORRECTION_VIA_RESOURCE, ALIGN_CNOT_SE
+    global SUCCESS_RATE_AWARE_ALLOCATION
 
     valid_keys = {
         "TMR_P",
@@ -57,6 +81,10 @@ def update_config(**kwargs):
         "LOOKAHEAD_LEVEL",
         "PRECISION",
         "LOGICAL_SE_INTERVAL",
+        "TMR_SUCCESS_RATE_OVERRIDE",
+        "S_CORRECTION_VIA_RESOURCE",
+        "ALIGN_CNOT_SE",
+        "SUCCESS_RATE_AWARE_ALLOCATION",
     }
 
     # Validate keys
@@ -83,6 +111,14 @@ def update_config(**kwargs):
         PRECISION = kwargs["PRECISION"]
     if "LOGICAL_SE_INTERVAL" in kwargs:
         LOGICAL_SE_INTERVAL = kwargs["LOGICAL_SE_INTERVAL"]
+    if "TMR_SUCCESS_RATE_OVERRIDE" in kwargs:
+        TMR_SUCCESS_RATE_OVERRIDE = kwargs["TMR_SUCCESS_RATE_OVERRIDE"]
+    if "SUCCESS_RATE_AWARE_ALLOCATION" in kwargs:
+        SUCCESS_RATE_AWARE_ALLOCATION = kwargs["SUCCESS_RATE_AWARE_ALLOCATION"]
+    if "S_CORRECTION_VIA_RESOURCE" in kwargs:
+        S_CORRECTION_VIA_RESOURCE = kwargs["S_CORRECTION_VIA_RESOURCE"]
+    if "ALIGN_CNOT_SE" in kwargs:
+        ALIGN_CNOT_SE = kwargs["ALIGN_CNOT_SE"]
 
     # Recalculate dependent constants
     TMR_PREPARATION_TIME = TMR_P + TMR_Q + 1
@@ -108,6 +144,9 @@ def get_config():
         "PRECISION": PRECISION,
         "LARGE_ANGLE_LIMIT": LARGE_ANGLE_LIMIT,
         "LOGICAL_SE_INTERVAL": LOGICAL_SE_INTERVAL,
+        "TMR_SUCCESS_RATE_OVERRIDE": TMR_SUCCESS_RATE_OVERRIDE,
+        "S_CORRECTION_VIA_RESOURCE": S_CORRECTION_VIA_RESOURCE,
+        "ALIGN_CNOT_SE": ALIGN_CNOT_SE,
     }
 
 

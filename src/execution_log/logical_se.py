@@ -99,6 +99,11 @@ class LogicalSEScheduler:
         for qid in targets:
             self.last_active[qid] = end_time
 
+    def force_now(self, qubits, t: float, aod_id: int | None, execution_log: list) -> None:
+        """Emit one SE_q round at ``t`` for exactly ``qubits`` (e.g. the SE
+        round that follows a bare CNOT gate)."""
+        self._emit_grouped(t, aod_id, execution_log, [int(q) for q in qubits])
+
     def piggyback(
         self,
         t: float,

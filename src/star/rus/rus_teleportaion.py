@@ -4,6 +4,7 @@ from .rus_assignment import (
     assign_teleportation_with_sharing,
 )
 from src.ds import FactoryPool, FactoryState, QubitAngleTracker, move_duration
+from src.routing_aware_matching import candidate_methods, pick_routed_candidate
 
 from ..tmr.util import (
     build_angle_factory_index_from_tmr_results,
@@ -38,6 +39,26 @@ def _assign_teleportation_static(
     return pairs
 
 
+def row_by_row_routing(
+    factory_pool: FactoryPool,
+    logic_qubit_locations: list[tuple[int, int]],
+    qubit_factory_pairs: list[tuple[int, int]],
+) -> list[list[tuple[int, int, int, int, int, int]]]:
+    """Static forward routing: one AOD batch per factory row, in row order.
+
+    The schedule is fixed ahead of time (row ``y`` of the factories is moved to
+    its qubits in one batch); at runtime only a mask of which factories hold a
+    resource is applied. Rows with nothing to move are skipped. No routing
+    problem is solved.
+    """
+    rows: dict[tuple[int, int], list] = {}
+    for qubit, factory_id in qubit_factory_pairs:
+        x_f, y_f = factory_pool.get_factory_by_id(factory_id).location
+        x_q, y_q = logic_qubit_locations[qubit]
+        rows.setdefault((y_f, y_q), []).append((qubit, x_q, y_q, factory_id, x_f, y_f))
+    return [sorted(rows[key], key=lambda m: m[4]) for key in sorted(rows)]
+
+
 def rus_teleportation(
     qubit_trackers: dict[int, QubitAngleTracker],
     factory_pool: FactoryPool,
@@ -46,6 +67,7 @@ def rus_teleportation(
     n_aods: int = 0,
     total_qubits: int = 0,
     static_owner: dict[int, int] | None = None,
+    static_routing: bool = False,
 ) -> tuple[list[tuple[int, int]], list[list[tuple[int, int, int, int, int, int]]]]:
 
     if static_owner is not None:
@@ -58,11 +80,23 @@ def rus_teleportation(
         # Build angle factory index and schedule RUS teleportation
         angle_factory_index = build_angle_factory_index_from_tmr_results(factory_pool)
 
-        qubit_factory_pairs = assign_teleportation_with_sharing(
-            qubit_trackers,
-            factory_pool,
-            logic_qubit_locations,
-            angle_factory_index,
+        # Real-time matching: build the candidate matchings, route each, and
+        # keep the one whose forward moves need the least AOD time.
+        candidates = []
+        for method in candidate_methods():
+            pairs = assign_teleportation_with_sharing(
+                qubit_trackers,
+                factory_pool,
+                logic_qubit_locations,
+                angle_factory_index,
+                method=method,
+            )
+            if pairs:
+                candidates.append(
+                    (pairs, two_layer_routing(factory_pool, logic_qubit_locations, pairs))
+                )
+        qubit_factory_pairs, routing_batches = pick_routed_candidate(
+            candidates, n_aods
         )
     if not qubit_factory_pairs:
         return [], []
@@ -78,9 +112,11 @@ def rus_teleportation(
     #         factory.qubit = qubit
     # routing
     # batch: list of tuple (qubit, x_q, y_q, factory_id, x_f, y_f, reverse)
-    routing_batches = two_layer_routing(
-        factory_pool, logic_qubit_locations, qubit_factory_pairs
-    )
+    if static_owner is not None:
+        route = row_by_row_routing if static_routing else two_layer_routing
+        routing_batches = route(
+            factory_pool, logic_qubit_locations, qubit_factory_pairs
+        )
     # check if executing teleporation is worth it.
     if consider_skip_rus:
         routing_batches = check_teleportation_worthiness(

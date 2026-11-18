@@ -30,6 +30,10 @@ def update_qubit_state_per_teleportation(
         if success:
             tracker.clear_all()
             qubit_trackers.pop(qubit)
+        elif tracker.target_angle == 0.0:
+            # The failed teleportation is corrected by the S gate alone (the
+            # doubled angle is a multiple of pi/2), so the rotation is done.
+            qubit_trackers.pop(qubit)
         if s_gate_inserted:
             qubit_with_s_gate.append(qubit)
     if qubit_with_s_gate:

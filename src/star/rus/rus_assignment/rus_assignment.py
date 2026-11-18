@@ -4,6 +4,7 @@ from ....ds import FactoryPool, QubitAngleTracker, move_duration
 from .angle_factory_index import AngleFactoryIndex
 import numpy as np
 from scipy.optimize import linear_sum_assignment
+from src.routing_aware_matching import row_first_matching
 
 
 def assign_teleportation_with_sharing(
@@ -11,6 +12,7 @@ def assign_teleportation_with_sharing(
     factory_pool: FactoryPool,
     logic_qubit_locations: List[Tuple[int, int]],
     angle_factory_index: AngleFactoryIndex,
+    method: str = "distance",
 ) -> List[Tuple[int, int]]:
     """
     Assign factories to qubits for RUS injection with cross-qubit factory sharing.
@@ -71,6 +73,7 @@ def assign_teleportation_with_sharing(
             qubits_for_angle,
             available_factories,
             qubit_locations_dict,
+            method=method,
         )
 
         qubit_factory_pairs.extend(matches)
@@ -82,6 +85,7 @@ def find_optimal_factory_assignment(
     qubits_needing_rus: List[int],
     available_factories: Dict[int, Tuple[int, int]],
     qubit_locations: Dict[int, Tuple[int, int]],
+    method: str = "distance",
 ) -> List[Tuple[int, int]]:
     """
     Find optimal factory-to-qubit assignment minimizing total moving distance.
@@ -102,6 +106,10 @@ def find_optimal_factory_assignment(
     """
     if not qubits_needing_rus or not available_factories:
         return []
+    if method == "row_first":
+        return row_first_matching(
+            {q: qubit_locations[q] for q in qubits_needing_rus}, available_factories
+        )
 
     # Create cost matrix: rows are qubits, columns are factories
     qubit_list = list(qubits_needing_rus)

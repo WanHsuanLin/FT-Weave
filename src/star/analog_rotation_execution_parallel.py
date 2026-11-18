@@ -60,7 +60,7 @@ def factory_angle_execution_parallel(
     logical_se_interval: int | None = None,
     prepare_lookahead_angles: bool = True,
     allocation_level_range: range | None = None,
-    feedback_latency: float | None = None,
+    feedback_latency: float | None = None,    logical_se_last_active: dict[int, float] | None = None,
 ):
     """
     Execute angle preparation with parallel TMR and RUS operations using time-stepped simulation.
@@ -131,6 +131,10 @@ def factory_angle_execution_parallel(
             interval=se_interval,
             start_time=circuit_moment,
         )
+        if logical_se_last_active:
+            # Idle clocks carried over from the preceding layers (times are
+            # relative to this layer's start, so they are <= 0).
+            logical_se_scheduler.last_active.update(logical_se_last_active)
 
     def aod_se_avaliable():
         max_time = float("inf")

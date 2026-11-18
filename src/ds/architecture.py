@@ -302,7 +302,86 @@ class Architecture:
         return t
 
 
+# ---------------------------------------------------------------------------
+# Logical-patch transport model
+# ---------------------------------------------------------------------------
+# "linear" (default, the model of the paper): 0.5 QEC cycles per patch row or
+# column, t = 0.5 * (|dx| + |dy|).
+# "kinematic" (richer model for the sensitivity study): horizontal-then-vertical
+# routing where each leg is a constant-acceleration / constant-deceleration
+# ramp, t_leg = 2 * sqrt(L / a), plus a fixed pickup + drop-off overhead per
+# move. See ``set_transport_model``.
+_TRANSPORT = {"model": "linear", "leg_coeff": 0.5, "fixed_overhead": 0.0}
+
+
+def set_transport_model(
+    model: str = "linear",
+    *,
+    code_distance: int | None = None,
+    pickup_time_s: float = 15e-6,
+    dropoff_time_s: float = 15e-6,
+    acceleration: float = 5500.0,
+    site_spacing_m: float = 12e-6,
+    qec_cycle_s: float | None = 1e-3,
+) -> dict:
+    """Select the transport model used by ``move_duration``.
+
+    For ``model="kinematic"`` a patch step is ``code_distance * site_spacing_m``
+    long. A leg of ``k`` patch steps takes ``2 * sqrt(k * pitch / acceleration)``
+    seconds and every move pays ``pickup_time_s + dropoff_time_s``. Times are
+    converted to QEC cycles with ``qec_cycle_s`` (1 ms by default). Passing
+    ``None`` instead calibrates the cycle so that a one-step leg takes 0.5 QEC
+    cycles, as in the linear model (``qec_cycle_s = 4 * sqrt(pitch / acceleration)``).
+
+    The default ``acceleration`` reproduces the transport point of Bluvstein et
+    al., Nature 604, 451 (2022): an atom moved 55 um in 200 us under constant
+    jerk (``2 * sqrt(55e-6 / 5500) = 200e-6``). A constant-jerk move at fixed
+    heating has the same ``sqrt(L)`` law, ``t = sqrt(6 L / a_peak)`` with
+    ``a_peak = 6 * 55e-6 / (200e-6)**2 = 8250 m/s^2``, so the two agree for
+    every distance.
+
+    Returns the active parameters (all durations in QEC cycles or seconds).
+    """
+    if model == "linear":
+        _TRANSPORT.clear()
+        _TRANSPORT.update(model="linear", leg_coeff=0.5, fixed_overhead=0.0)
+    elif model == "free":
+        # Sensitivity study only: movement takes (numerically) no time, so the
+        # schedule is limited by preparation and gates alone.
+        _TRANSPORT.clear()
+        _TRANSPORT.update(model="free", leg_coeff=1e-9, fixed_overhead=0.0)
+    elif model == "kinematic":
+        if code_distance is None:
+            raise ValueError("the kinematic transport model needs code_distance")
+        pitch = code_distance * site_spacing_m
+        step_s = 2 * math.sqrt(pitch / acceleration)
+        cycle_s = 2 * step_s if qec_cycle_s is None else qec_cycle_s
+        _TRANSPORT.clear()
+        _TRANSPORT.update(
+            model="kinematic",
+            leg_coeff=step_s / cycle_s,
+            fixed_overhead=(pickup_time_s + dropoff_time_s) / cycle_s,
+            patch_pitch_m=pitch,
+            qec_cycle_s=cycle_s,
+            one_step_leg_s=step_s,
+        )
+    else:
+        raise ValueError(f"unknown transport model: {model}")
+    return dict(_TRANSPORT)
+
+
+def get_transport_model() -> dict:
+    return dict(_TRANSPORT)
+
+
 def move_duration(x1, y1, x2, y2) -> float:
-    movement_time = abs(x1 - x2) + abs(y1 - y2)
-    movement_time /= 2
-    return movement_time
+    """Latency, in QEC cycles, of moving a logical patch between two locations."""
+    dx, dy = abs(x1 - x2), abs(y1 - y2)
+    if _TRANSPORT["model"] == "linear":
+        return (dx + dy) / 2
+    if dx == 0 and dy == 0:
+        return 0.0
+    return (
+        _TRANSPORT["leg_coeff"] * (math.sqrt(dx) + math.sqrt(dy))
+        + _TRANSPORT["fixed_overhead"]
+    )

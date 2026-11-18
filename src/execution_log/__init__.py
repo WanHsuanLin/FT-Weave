@@ -2,6 +2,7 @@ from .util import (
     write_execution_log,
     execute_movement,
     execute_rus_teleportation,
+    post_cnot_se,
     insert_s_gate,
     write_rus_result_log,
     write_stage2_result_log,

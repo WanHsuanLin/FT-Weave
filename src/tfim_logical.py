@@ -1,5 +1,24 @@
+from numbers import Real
+
+
 def lattice_index(x, y, L):
     return x + y * L
+
+
+def _rz_params(targets, theta) -> dict:
+    """Rz params for half-angle(s) ``theta``: a scalar shared by all targets,
+    or a sequence giving one value per target (nonuniform workload)."""
+    if isinstance(theta, Real):
+        return {"theta": 2 * theta}
+    assert len(theta) == len(targets)
+    return {"angles": {int(q): 2 * float(t) for q, t in zip(targets, theta)}}
+
+
+def _require_uniform(theta) -> None:
+    if not isinstance(theta, Real):
+        raise NotImplementedError(
+            "Per-qubit angles are only supported for the logical circuit."
+        )
 
 
 def add_zz_layer(qc: list, pairs, theta, logical=False):
@@ -7,6 +26,8 @@ def add_zz_layer(qc: list, pairs, theta, logical=False):
     Add ZZ layer using CZ and H decomposition of CX.
 
     CX-RZ-CX  →  H CZ RX CZ H
+
+    ``theta`` is a scalar, or one value per pair (applied to the pair's target).
     """
     targets = [j for i, j in pairs]
     if logical:
@@ -21,7 +42,7 @@ def add_zz_layer(qc: list, pairs, theta, logical=False):
             {
                 "gate": "Rz",
                 "targets": targets,
-                "params": {"theta": 2 * theta},
+                "params": _rz_params(targets, theta),
             }
         )
         qc.append(
@@ -32,6 +53,7 @@ def add_zz_layer(qc: list, pairs, theta, logical=False):
             }
         )
     else:
+        _require_uniform(theta)
         qc.append(
             {
                 "gate": "H",
@@ -89,7 +111,7 @@ def add_transverse_field_layer(qc: list, n_qubits: int, theta: float, logical=Fa
             {
                 "gate": "Rz",
                 "targets": targets,
-                "params": {"theta": 2 * theta},
+                "params": _rz_params(targets, theta),
             }
         )
         qc.append(
@@ -100,6 +122,7 @@ def add_transverse_field_layer(qc: list, n_qubits: int, theta: float, logical=Fa
             }
         )
     else:
+        _require_uniform(theta)
         qc.append(
             {
                 "gate": "Rx",
@@ -158,7 +181,16 @@ def cancel_hadamard(qc: list) -> list:
 
 
 def generate_one_layer_2d_tfim_circuit_cz(
-    n_qubits: int, qubit_layout: tuple, J, h, dt, logical=False, periodic=True, order=1
+    n_qubits: int,
+    qubit_layout: tuple,
+    J,
+    h,
+    dt,
+    logical=False,
+    periodic=True,
+    order=1,
+    disorder: float = 0.0,
+    disorder_rng=None,
 ):
     """
     2D TFIM circuit using CZ-native interactions.
@@ -177,6 +209,11 @@ def generate_one_layer_2d_tfim_circuit_cz(
         logical: Whether to use logical (CNOT-based) gates
         periodic: Whether to use periodic boundary conditions
         order: Trotter order (1 for first-order, 2 for second-order)
+        disorder: Width W of the random coefficients. With W > 0 every bond
+            gets J_ij = J * (1 + u_ij) and every site h_i = h * (1 + u_i),
+            u ~ Uniform(-W, W), so all rotation angles are distinct while the
+            circuit structure and the mean angle are unchanged. Logical only.
+        disorder_rng: numpy Generator for the coefficients (required if W > 0).
     """
 
     qc: list[dict] = []
@@ -214,19 +251,42 @@ def generate_one_layer_2d_tfim_circuit_cz(
                 else:
                     horizontal_odd.append((q1, q2))
 
+    theta_x_half = theta_x / 2
+    zz_thetas = {
+        "he": theta_zz,
+        "ho": theta_zz,
+        "ve": theta_zz,
+        "vo": theta_zz,
+    }
+    if disorder > 0:
+        if disorder_rng is None:
+            raise ValueError("disorder > 0 requires disorder_rng")
+
+        def _scale(n):
+            return 1.0 + disorder_rng.uniform(-disorder, disorder, size=n)
+
+        # One field per site (shared by both half X layers), one coupling per bond.
+        site_scale = _scale(n_qubits)
+        theta_x = theta_x * site_scale
+        theta_x_half = theta_x_half * site_scale
+        zz_thetas = {
+            "he": theta_zz * _scale(len(horizontal_even)),
+            "ho": theta_zz * _scale(len(horizontal_odd)),
+            "ve": theta_zz * _scale(len(vertical_even)),
+            "vo": theta_zz * _scale(len(vertical_odd)),
+        }
+
     if order == 2:
         # Second-order Trotter: symmetric decomposition
         # exp(-i*dt*H) ≈ exp(-i*dt/2*H_x) exp(-i*dt*H_zz) exp(-i*dt/2*H_x)
-        theta_x_half = theta_x / 2
-
         # First half of transverse field layer
         add_transverse_field_layer(qc, n_qubits, theta_x_half, logical)
 
         # Full ZZ layers
-        add_zz_layer(qc, horizontal_even, theta_zz, logical)
-        add_zz_layer(qc, horizontal_odd, theta_zz, logical)
-        add_zz_layer(qc, vertical_even, theta_zz, logical)
-        add_zz_layer(qc, vertical_odd, theta_zz, logical)
+        add_zz_layer(qc, horizontal_even, zz_thetas["he"], logical)
+        add_zz_layer(qc, horizontal_odd, zz_thetas["ho"], logical)
+        add_zz_layer(qc, vertical_even, zz_thetas["ve"], logical)
+        add_zz_layer(qc, vertical_odd, zz_thetas["vo"], logical)
 
         # Second half of transverse field layer
         add_transverse_field_layer(qc, n_qubits, theta_x_half, logical)
@@ -234,10 +294,10 @@ def generate_one_layer_2d_tfim_circuit_cz(
     else:
         # First-order Trotter (default)
         # ZZ layers (CZ-native)
-        add_zz_layer(qc, horizontal_even, theta_zz, logical)
-        add_zz_layer(qc, horizontal_odd, theta_zz, logical)
-        add_zz_layer(qc, vertical_even, theta_zz, logical)
-        add_zz_layer(qc, vertical_odd, theta_zz, logical)
+        add_zz_layer(qc, horizontal_even, zz_thetas["he"], logical)
+        add_zz_layer(qc, horizontal_odd, zz_thetas["ho"], logical)
+        add_zz_layer(qc, vertical_even, zz_thetas["ve"], logical)
+        add_zz_layer(qc, vertical_odd, zz_thetas["vo"], logical)
 
         # Transverse field layer
         add_transverse_field_layer(qc, n_qubits, theta_x, logical)

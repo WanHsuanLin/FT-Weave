@@ -26,6 +26,7 @@ from .rus import (
 from ..execution_log import (
     execute_movement,
     execute_rus_teleportation,
+    post_cnot_se,
     execute_tmr_preparation_pre_rz,
     execute_tmr_preparation_rz,
     write_tmr_result_log,
@@ -33,11 +34,15 @@ from ..execution_log import (
     LogicalSEScheduler,
 )
 from src.execution_log.event_helpers import build_event
+from src.static_schedule import static_factory_owners
 from . import config as star_cfg
 
 from .rus.rus_teleportaion import rus_teleportation
 from .rus.rus_post_teleportation import rus_post_teleportation
 
+
+# Guard against a stalled layer: abort when one Rz layer exceeds this many QEC cycles.
+MAX_LAYER_QEC_CYCLES = 20000
 
 def _run_tmr_round(
     *,
@@ -125,8 +130,16 @@ def _execute_rus_until_blocked(
     logical_se_scheduler: LogicalSEScheduler | None = None,
     static_owner: dict[int, int] | None = None,
     feedback_latency: float | None = None,
+    static_routing: bool = False,
 ) -> tuple[float, list[dict]]:
     """Run RUS rounds until no routable factory-qubit pairs remain."""
+    # With ALIGN_CNOT_SE the CNOT is a bare gate and the SE round of its
+    # targets starts once the resource patches are back, i.e. together with
+    # the first SE round of the next preparation. ``post_se_end`` is when the
+    # last such round ends: a further teleportation, or the end of the layer,
+    # waits for it; the next preparation round does not.
+    align = star_cfg.ALIGN_CNOT_SE and not feedback_latency
+    post_se_end = circuit_moment
     while True:
         qubit_factory_pairs, routing_batches = rus_teleportation(
             qubit_trackers,
@@ -136,10 +149,12 @@ def _execute_rus_until_blocked(
             n_aods=n_aods,
             total_qubits=len(target_qubits_angles),
             static_owner=static_owner,
+            static_routing=static_routing,
         )
         if not qubit_factory_pairs or not routing_batches:
             return circuit_moment, execution_log
 
+        circuit_moment = max(circuit_moment, post_se_end)
         circuit_moment = execute_movement(
             routing_batches,
             execution_log,
@@ -152,6 +167,7 @@ def _execute_rus_until_blocked(
             execution_log,
             aod_id=0,
             logical_se_scheduler=logical_se_scheduler,
+            bare_gate=align,
         )
         rus_simulation = simulate_RUS_injection(qubit_factory_pairs, factory_pool, rng)
         execution_log = write_rus_result_log(
@@ -213,10 +229,18 @@ def _execute_rus_until_blocked(
             )
         factories = [factory for _, factory in qubit_factory_pairs]
         factory_pool.free_factories(factories)
+        if align:
+            post_se_end = post_cnot_se(
+                [qubit for qubit, _ in qubit_factory_pairs],
+                circuit_moment,
+                execution_log,
+                aod_id=0,
+                logical_se_scheduler=logical_se_scheduler,
+            )
         if logical_se_scheduler is not None:
             logical_se_scheduler.force_due(circuit_moment, 0, execution_log)
         if len(qubit_trackers) == 0:
-            return circuit_moment, execution_log
+            return max(circuit_moment, post_se_end), execution_log
 
 
 def _append_barrier(execution_log: list[dict], circuit_moment: float) -> None:
@@ -258,6 +282,8 @@ def factory_angle_execution(
     allocation_level_range: range | None = None,
     static_factory_allocation: bool = False,
     feedback_latency: float | None = None,
+    static_schedule: bool = False,    logical_se_last_active: dict[int, float] | None = None,
+    prepare_ahead: float = 0.0,
 ):
     """
     Execute angle preparation on magic state factories with lookahead optimization.
@@ -275,6 +301,17 @@ def factory_angle_execution(
             the current angle of its own qubit, resources are not shared between
             qubits, and a factory whose qubit has finished stays idle. Requires
             ``prepare_lookahead_angles=False`` and ``consider_skip_rus=0``.
+        static_schedule: fully static baseline with no runtime scheduling.
+            The factories are assigned to the target qubits at compile time
+            (``src.static_schedule.static_factory_owners``): each qubit keeps
+            the factory at its matching layout position, plus a second one of
+            its row/column when the layer rotates at most half of the qubits.
+            Assignment needs no runtime decision and is never revised, and
+            teleportation moves follow a fixed row-by-row
+            order in which only the mask of successful factories is applied
+            (``rus.rus_teleportaion.row_by_row_routing``). Implies the
+            restrictions of ``static_factory_allocation`` and requires
+            ``trivial_return=True``.
         feedback_latency: classical feedback latency in QEC cycles, or ``None``
             / ``0`` to disable (instantaneous feedback, the default). It is the
             time from the end of a measured operation (TMR post-selection or a
@@ -283,6 +320,15 @@ def factory_angle_execution(
             real-time compilation, and instruction delivery. Operations that do
             not depend on the outcome (the return move) are not delayed.
 
+        prepare_ahead: lead time, in QEC cycles, during which the factories are
+            free before the target qubits are (the preceding Clifford layers).
+            The factories start preparing at ``-prepare_ahead`` and run as many
+            back-to-back preparation rounds as fit before time 0; a prepared
+            state is held, a failed factory is re-allocated in the next round.
+            At time 0 the states that are ready are teleported first. Those
+            rounds are logged at negative times. ``0`` (default) invokes the
+            resource states on demand: preparation starts at time 0.
+
     Returns:
         circuit_moment: Total circuit execution time
         execution_log: List of (time, factory_id, operation, qubit) for visualization
@@ -290,6 +336,10 @@ def factory_angle_execution(
     if rng is None:
         rng = np.random.default_rng()
     static_owner: dict[int, int] | None = None
+    if static_schedule:
+        static_factory_allocation = True
+        if not trivial_return:
+            raise ValueError("static_schedule requires trivial_return=True")
     if static_factory_allocation:
         if prepare_lookahead_angles or consider_skip_rus:
             raise ValueError(
@@ -300,7 +350,15 @@ def factory_angle_execution(
             raise ValueError(
                 "static_factory_allocation does not support stochastic_coverage"
             )
-        static_owner = {}
+        # One-to-one ownership is known up front; otherwise the owners are
+        # recorded after the first (runtime) division of the factories.
+        static_owner = (
+            static_factory_owners(
+                target_qubits_angles, logic_qubit_locations, len(magic_state_locations)
+            )
+            if static_schedule
+            else {}
+        )
     # Map qubit_id to QubitAngleTracker
     qubit_trackers = {
         qubit: QubitAngleTracker(
@@ -335,6 +393,16 @@ def factory_angle_execution(
             interval=se_interval,
             start_time=circuit_moment,
         )
+        if logical_se_last_active:
+            # Idle clocks carried over from the preceding layers (times are
+            # relative to this layer's start, so they are <= 0).
+            logical_se_scheduler.last_active.update(logical_se_last_active)
+
+    ahead_rounds = int(prepare_ahead // star_cfg.TMR_PREPARATION_TIME)
+    if ahead_rounds and static_owner is not None:
+        raise ValueError("prepare_ahead is not available with a static allocation")
+    if ahead_rounds:
+        circuit_moment = -float(prepare_ahead)
 
     # ========================================================================
     # MAIN EXECUTION LOOP
@@ -344,11 +412,11 @@ def factory_angle_execution(
         # print(
         #     f"Current QEC cycle: {circuit_moment:.2f}, Remaining qubits: {len(qubit_trackers)}"
         # )
-        if circuit_moment > 3000:
+        if circuit_moment > MAX_LAYER_QEC_CYCLES:
             for log in execution_log[-50:]:
                 print(f"Recent log entry: {log}")
         assert (
-            circuit_moment <= 3000
+            circuit_moment <= MAX_LAYER_QEC_CYCLES
         ), "Circuit execution taking too long, possible infinite loop. #idle factories: {}, Qubit trackers: {}".format(
             len(factory_pool.get_idle_factories()), qubit_trackers
         )
@@ -366,10 +434,19 @@ def factory_angle_execution(
             prepare_lookahead_angles=prepare_lookahead_angles,
             allocation_level_range=allocation_level_range,
             rng=rng,
-            logical_se_scheduler=logical_se_scheduler,
+            # Before time 0 the logical qubits belong to the preceding layers,
+            # which schedule their syndrome extraction.
+            logical_se_scheduler=None if ahead_rounds else logical_se_scheduler,
             static_owner=static_owner,
             feedback_latency=feedback_latency,
         )
+        if ahead_rounds:
+            ahead_rounds -= 1
+            if ahead_rounds:
+                continue
+            # Hold the prepared states until the target qubits are free, then
+            # teleport them before preparing anything else.
+            circuit_moment = 0.0
         # print(
         #     "before TMR: factory 15 state: {}".format(
         #         factory_pool.get_factory_by_id(15)
@@ -415,6 +492,7 @@ def factory_angle_execution(
             logical_se_scheduler=logical_se_scheduler,
             static_owner=static_owner,
             feedback_latency=feedback_latency,
+            static_routing=static_schedule,
         )
 
         if static_owner is not None:

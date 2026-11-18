@@ -1,0 +1,457 @@
+group,architecture,comparison,sizes,baseline_n_aods,treatment_n_aods,baseline_mean_qec_cycles,treatment_mean_qec_cycles,reduction_pct,reduction_ci95_lo,reduction_ci95_hi,speedup,speedup_ci95_lo,speedup_ci95_hi
+headline,star,static (separate) -> full configuration (interleaved),all sizes,1,1,2926.1,765.7,70.5,69.5,71.4,3.39,3.28,3.49
+headline,star,static (separate) -> full configuration (interleaved),100,1,1,5337.0,1175.4,78.0,77.3,78.6,4.54,4.41,4.68
+headline,star,static (separate) -> full configuration (interleaved),16,1,1,986.9,386.3,60.9,57.7,63.6,2.55,2.37,2.75
+headline,star,static (separate) -> full configuration (interleaved),all sizes,5,5,1716.9,473.9,69.8,68.6,70.9,3.31,3.18,3.43
+headline,star,static (separate) -> full configuration (interleaved),100,5,5,2671.9,610.0,77.2,76.1,78.2,4.38,4.18,4.58
+headline,star,static (separate) -> full configuration (interleaved),16,5,5,811.3,330.9,59.2,55.6,62.4,2.45,2.25,2.66
+headline_grid,star,static (separate) -> full configuration (interleaved),16,1,1,986.9,386.3,60.9,57.7,63.6,2.55,2.37,2.75
+headline_grid,star,static (separate) -> full configuration (interleaved),36,1,1,1990.5,607.0,69.5,67.9,71.1,3.28,3.12,3.45
+headline_grid,star,static (separate) -> full configuration (interleaved),64,1,1,3389.8,894.1,73.6,72.3,74.9,3.79,3.61,3.98
+headline_grid,star,static (separate) -> full configuration (interleaved),100,1,1,5337.0,1175.4,78.0,77.3,78.6,4.54,4.41,4.68
+headline_grid,star,static (separate) -> full configuration (interleaved),16,2,2,863.9,345.7,60.0,56.6,63.1,2.5,2.3,2.71
+headline_grid,star,static (separate) -> full configuration (interleaved),36,2,2,1586.9,478.8,69.8,68.0,71.5,3.31,3.13,3.51
+headline_grid,star,static (separate) -> full configuration (interleaved),64,2,2,2477.9,640.7,74.1,72.8,75.4,3.87,3.68,4.06
+headline_grid,star,static (separate) -> full configuration (interleaved),100,2,2,3640.8,803.8,77.9,77.1,78.7,4.53,4.37,4.69
+headline_grid,star,static (separate) -> full configuration (interleaved),16,3,3,831.8,332.4,60.0,56.6,63.1,2.5,2.3,2.71
+headline_grid,star,static (separate) -> full configuration (interleaved),36,3,3,1457.7,442.1,69.7,67.8,71.4,3.3,3.11,3.5
+headline_grid,star,static (separate) -> full configuration (interleaved),64,3,3,2213.8,563.0,74.6,73.2,75.9,3.93,3.72,4.14
+headline_grid,star,static (separate) -> full configuration (interleaved),100,3,3,3140.4,686.5,78.1,77.2,79.0,4.57,4.39,4.76
+headline_grid,star,static (separate) -> full configuration (interleaved),16,5,5,811.3,330.9,59.2,55.6,62.4,2.45,2.25,2.66
+headline_grid,star,static (separate) -> full configuration (interleaved),36,5,5,1378.9,428.4,68.9,66.7,71.0,3.22,3.0,3.45
+headline_grid,star,static (separate) -> full configuration (interleaved),64,5,5,2005.3,526.2,73.8,72.3,75.1,3.81,3.6,4.02
+headline_grid,star,static (separate) -> full configuration (interleaved),100,5,5,2671.9,610.0,77.2,76.1,78.2,4.38,4.18,4.58
+layout_only,star,static: separate -> interleaved,all sizes,1,1,2926.1,1260.9,49.0,46.8,51.0,1.96,1.88,2.04
+layout_only,star,static: separate -> interleaved,100,1,1,5337.0,1775.2,66.7,65.2,68.3,3.01,2.88,3.15
+layout_only,star,static: separate -> interleaved,16,1,1,986.9,715.5,27.5,20.3,33.9,1.38,1.25,1.51
+layout_only,star,static: separate -> interleaved,all sizes,5,5,1716.9,1083.3,32.7,29.6,35.4,1.48,1.42,1.55
+layout_only,star,static: separate -> interleaved,100,5,5,2671.9,1448.3,45.8,42.4,49.1,1.84,1.74,1.96
+layout_only,star,static: separate -> interleaved,16,5,5,811.3,666.4,17.9,9.0,25.8,1.22,1.1,1.35
+layout_only,star,stage: separate -> interleaved,all sizes,1,1,2691.5,935.1,57.8,56.6,58.9,2.37,2.31,2.43
+layout_only,star,stage: separate -> interleaved,100,1,1,5397.5,1542.2,71.4,70.6,72.3,3.5,3.4,3.61
+layout_only,star,stage: separate -> interleaved,16,1,1,675.0,406.8,39.7,36.2,43.0,1.66,1.57,1.75
+layout_only,star,stage: separate -> interleaved,all sizes,5,5,983.3,531.5,40.6,38.9,42.3,1.68,1.64,1.73
+layout_only,star,stage: separate -> interleaved,100,5,5,1653.9,725.7,56.1,54.6,57.6,2.28,2.2,2.36
+layout_only,star,stage: separate -> interleaved,16,5,5,455.0,336.0,26.2,21.1,30.8,1.35,1.27,1.44
+layout_only,star,full: separate -> interleaved,all sizes,1,1,2020.9,765.7,54.4,53.0,55.6,2.19,2.13,2.25
+layout_only,star,full: separate -> interleaved,100,1,1,3847.9,1175.4,69.5,68.6,70.3,3.27,3.18,3.37
+layout_only,star,full: separate -> interleaved,16,1,1,582.1,386.3,33.6,29.1,37.7,1.51,1.41,1.6
+layout_only,star,full: separate -> interleaved,all sizes,5,5,832.9,473.9,38.9,37.0,40.6,1.64,1.59,1.68
+layout_only,star,full: separate -> interleaved,100,5,5,1289.3,610.0,52.7,50.9,54.4,2.11,2.04,2.19
+layout_only,star,full: separate -> interleaved,16,5,5,433.6,330.9,23.7,18.0,28.8,1.31,1.22,1.4
+runtime_only,star,separate: static -> full configuration,all sizes,1,1,2926.1,2020.9,33.7,32.1,35.3,1.51,1.47,1.55
+runtime_only,star,separate: static -> full configuration,100,1,1,5337.0,3847.9,27.9,25.8,30.0,1.39,1.35,1.43
+runtime_only,star,separate: static -> full configuration,16,1,1,986.9,582.1,41.0,36.5,45.1,1.7,1.58,1.82
+runtime_only,star,separate: static -> full configuration,all sizes,5,5,1716.9,832.9,50.9,49.2,52.4,2.03,1.97,2.1
+runtime_only,star,separate: static -> full configuration,100,5,5,2671.9,1289.3,51.7,49.6,53.8,2.07,1.98,2.17
+runtime_only,star,separate: static -> full configuration,16,5,5,811.3,433.6,46.6,41.8,50.9,1.87,1.72,2.04
+runtime_only,star,separate: stage compilation -> full configuration,all sizes,1,1,2691.5,2020.9,21.4,19.6,23.0,1.27,1.24,1.3
+runtime_only,star,separate: stage compilation -> full configuration,100,1,1,5397.5,3847.9,28.7,26.9,30.6,1.4,1.37,1.44
+runtime_only,star,separate: stage compilation -> full configuration,16,1,1,675.0,582.1,13.8,8.6,18.5,1.16,1.09,1.23
+runtime_only,star,separate: stage compilation -> full configuration,all sizes,5,5,983.3,832.9,12.3,9.8,14.6,1.14,1.11,1.17
+runtime_only,star,separate: stage compilation -> full configuration,100,5,5,1653.9,1289.3,22.0,19.4,24.7,1.28,1.24,1.33
+runtime_only,star,separate: stage compilation -> full configuration,16,5,5,455.0,433.6,4.7,-2.5,11.1,1.05,0.98,1.12
+step,star,separate: static -> stage,all sizes,1,1,2926.1,2691.5,14.9,13.0,16.7,1.17,1.15,1.2
+step,star,separate: static -> stage,100,1,1,5337.0,5397.5,-1.1,-3.9,1.5,0.99,0.96,1.02
+step,star,separate: static -> stage,16,1,1,986.9,675.0,31.6,26.8,36.2,1.46,1.37,1.57
+step,star,separate: static -> stage,all sizes,5,5,1716.9,983.3,43.8,42.0,45.4,1.78,1.72,1.83
+step,star,separate: static -> stage,100,5,5,2671.9,1653.9,38.1,35.3,40.7,1.62,1.54,1.69
+step,star,separate: static -> stage,16,5,5,811.3,455.0,43.9,39.2,48.3,1.78,1.64,1.94
+step,star,separate: stage -> stage_ra,all sizes,1,1,2691.5,2304.0,12.1,10.3,13.9,1.14,1.11,1.16
+step,star,separate: stage -> stage_ra,100,1,1,5397.5,4501.0,16.6,14.6,18.6,1.2,1.17,1.23
+step,star,separate: stage -> stage_ra,16,1,1,675.0,628.5,6.9,1.5,12.0,1.07,1.02,1.14
+step,star,separate: stage -> stage_ra,all sizes,5,5,983.3,931.7,4.1,1.6,6.5,1.04,1.02,1.07
+step,star,separate: stage -> stage_ra,100,5,5,1653.9,1520.3,8.1,5.1,11.0,1.09,1.05,1.12
+step,star,separate: stage -> stage_ra,16,5,5,455.0,450.0,1.1,-6.3,7.9,1.01,0.94,1.09
+step,star,separate: stage_ra -> routing,all sizes,1,1,2304.0,2051.2,9.4,7.3,11.4,1.1,1.08,1.13
+step,star,separate: stage_ra -> routing,100,1,1,4501.0,3929.8,12.7,10.3,15.1,1.15,1.11,1.18
+step,star,separate: stage_ra -> routing,16,1,1,628.5,596.1,5.2,-0.9,10.8,1.05,0.99,1.12
+step,star,separate: stage_ra -> routing,all sizes,5,5,931.7,883.6,3.9,1.2,6.6,1.04,1.01,1.07
+step,star,separate: stage_ra -> routing,100,5,5,1520.3,1402.7,7.7,4.8,10.7,1.08,1.05,1.12
+step,star,separate: stage_ra -> routing,16,5,5,450.0,449.1,0.2,-7.8,7.7,1.0,0.93,1.08
+step,star,separate: routing -> full,all sizes,1,1,2051.2,2020.9,1.4,-0.9,3.5,1.01,0.99,1.04
+step,star,separate: routing -> full,100,1,1,3929.8,3847.9,2.1,-0.7,4.9,1.02,0.99,1.05
+step,star,separate: routing -> full,16,1,1,596.1,582.1,2.4,-4.2,8.4,1.02,0.96,1.09
+step,star,separate: routing -> full,all sizes,5,5,883.6,832.9,5.0,2.2,7.6,1.05,1.02,1.08
+step,star,separate: routing -> full,100,5,5,1402.7,1289.3,8.1,5.0,11.1,1.09,1.05,1.12
+step,star,separate: routing -> full,16,5,5,449.1,433.6,3.5,-4.2,10.6,1.04,0.96,1.12
+runtime_only,star,interleaved: static -> full configuration,all sizes,1,1,1260.9,765.7,40.8,38.8,42.6,1.69,1.63,1.74
+runtime_only,star,interleaved: static -> full configuration,100,1,1,1775.2,1175.4,33.8,30.7,36.7,1.51,1.44,1.58
+runtime_only,star,interleaved: static -> full configuration,16,1,1,715.5,386.3,46.0,41.1,50.4,1.85,1.7,2.01
+runtime_only,star,interleaved: static -> full configuration,all sizes,5,5,1083.3,473.9,55.5,53.7,57.2,2.25,2.16,2.34
+runtime_only,star,interleaved: static -> full configuration,100,5,5,1448.3,610.0,57.9,55.4,60.2,2.37,2.24,2.51
+runtime_only,star,interleaved: static -> full configuration,16,5,5,666.4,330.9,50.4,45.6,54.6,2.01,1.84,2.2
+runtime_only,star,interleaved: stage compilation -> full configuration,all sizes,1,1,935.1,765.7,15.2,12.8,17.4,1.18,1.15,1.21
+runtime_only,star,interleaved: stage compilation -> full configuration,100,1,1,1542.2,1175.4,23.8,21.2,26.3,1.31,1.27,1.36
+runtime_only,star,interleaved: stage compilation -> full configuration,16,1,1,406.8,386.3,5.0,-1.4,10.8,1.05,0.99,1.12
+runtime_only,star,interleaved: stage compilation -> full configuration,all sizes,5,5,531.5,473.9,9.5,6.7,12.1,1.1,1.07,1.14
+runtime_only,star,interleaved: stage compilation -> full configuration,100,5,5,725.7,610.0,15.9,12.7,19.1,1.19,1.15,1.24
+runtime_only,star,interleaved: stage compilation -> full configuration,16,5,5,336.0,330.9,1.5,-5.5,7.9,1.02,0.95,1.09
+step,star,interleaved: static -> stage,all sizes,1,1,1260.9,935.1,29.3,26.9,31.5,1.41,1.37,1.46
+step,star,interleaved: static -> stage,100,1,1,1775.2,1542.2,13.1,8.8,17.2,1.15,1.1,1.21
+step,star,interleaved: static -> stage,16,1,1,715.5,406.8,43.1,38.3,47.7,1.76,1.62,1.91
+step,star,interleaved: static -> stage,all sizes,5,5,1083.3,531.5,50.9,48.9,52.7,2.04,1.96,2.11
+step,star,interleaved: static -> stage,100,5,5,1448.3,725.7,49.9,46.9,52.6,2.0,1.88,2.11
+step,star,interleaved: static -> stage,16,5,5,666.4,336.0,49.6,45.0,53.9,1.98,1.82,2.17
+step,star,interleaved: stage -> stage_ra,all sizes,1,1,935.1,921.3,0.9,-1.8,3.4,1.01,0.98,1.04
+step,star,interleaved: stage -> stage_ra,100,1,1,1542.2,1513.0,1.9,-1.7,5.4,1.02,0.98,1.06
+step,star,interleaved: stage -> stage_ra,16,1,1,406.8,414.0,-1.8,-7.6,3.9,0.98,0.93,1.04
+step,star,interleaved: stage -> stage_ra,all sizes,5,5,531.5,528.4,0.4,-2.7,3.3,1.0,0.97,1.03
+step,star,interleaved: stage -> stage_ra,100,5,5,725.7,714.7,1.5,-2.5,5.3,1.02,0.98,1.06
+step,star,interleaved: stage -> stage_ra,16,5,5,336.0,339.6,-1.1,-7.9,5.2,0.99,0.93,1.05
+step,star,interleaved: stage_ra -> routing,all sizes,1,1,921.3,809.8,10.4,8.1,12.6,1.12,1.09,1.14
+step,star,interleaved: stage_ra -> routing,100,1,1,1513.0,1268.3,16.2,13.0,19.2,1.19,1.15,1.24
+step,star,interleaved: stage_ra -> routing,16,1,1,414.0,393.1,5.1,-0.2,10.0,1.05,1.0,1.11
+step,star,interleaved: stage_ra -> routing,all sizes,5,5,528.4,508.4,3.4,0.6,6.1,1.04,1.01,1.06
+step,star,interleaved: stage_ra -> routing,100,5,5,714.7,671.3,6.1,2.2,9.7,1.06,1.02,1.11
+step,star,interleaved: stage_ra -> routing,16,5,5,339.6,335.8,1.1,-4.8,6.8,1.01,0.95,1.07
+step,star,interleaved: routing -> full,all sizes,1,1,809.8,765.7,4.7,2.1,7.0,1.05,1.02,1.08
+step,star,interleaved: routing -> full,100,1,1,1268.3,1175.4,7.3,4.2,10.5,1.08,1.04,1.12
+step,star,interleaved: routing -> full,16,1,1,393.1,386.3,1.7,-4.8,7.4,1.02,0.95,1.08
+step,star,interleaved: routing -> full,all sizes,5,5,508.4,473.9,6.0,3.3,8.5,1.06,1.03,1.09
+step,star,interleaved: routing -> full,100,5,5,671.3,610.0,9.1,5.7,12.6,1.1,1.06,1.14
+step,star,interleaved: routing -> full,16,5,5,335.8,330.9,1.5,-5.1,7.2,1.02,0.95,1.08
+aod_scaling,star,static (separate): 1 -> 2 AODs,all sizes,1,2,2926.1,2142.4,22.9,20.2,25.3,1.3,1.25,1.34
+aod_scaling,star,static (separate): 1 -> 2 AODs,100,1,2,5337.0,3640.8,31.8,29.4,34.2,1.47,1.42,1.52
+aod_scaling,star,static (separate): 2 -> 3 AODs,all sizes,2,3,2142.4,1910.9,9.1,5.7,12.1,1.1,1.06,1.14
+aod_scaling,star,static (separate): 2 -> 3 AODs,100,2,3,3640.8,3140.4,13.7,10.1,17.3,1.16,1.11,1.21
+aod_scaling,star,static (separate): 3 -> 5 AODs,all sizes,3,5,1910.9,1716.9,8.1,4.5,11.3,1.09,1.05,1.13
+aod_scaling,star,static (separate): 3 -> 5 AODs,100,3,5,3140.4,2671.9,14.9,10.8,18.9,1.18,1.12,1.23
+aod_scaling,star,static (separate): 1 -> 5 AODs,all sizes,1,5,2926.1,1716.9,34.8,32.3,37.1,1.53,1.48,1.59
+aod_scaling,star,static (separate): 1 -> 5 AODs,100,1,5,5337.0,2671.9,49.9,47.8,52.1,2.0,1.92,2.09
+aod_scaling,star,stage (separate): 1 -> 2 AODs,all sizes,1,2,2691.5,1593.1,36.1,34.8,37.4,1.57,1.53,1.6
+aod_scaling,star,stage (separate): 1 -> 2 AODs,100,1,2,5397.5,3013.7,44.2,42.9,45.4,1.79,1.75,1.83
+aod_scaling,star,stage (separate): 2 -> 3 AODs,all sizes,2,3,1593.1,1243.9,18.4,16.6,20.2,1.23,1.2,1.25
+aod_scaling,star,stage (separate): 2 -> 3 AODs,100,2,3,3013.7,2245.7,25.5,23.6,27.4,1.34,1.31,1.38
+aod_scaling,star,stage (separate): 3 -> 5 AODs,all sizes,3,5,1243.9,983.3,16.7,14.7,18.7,1.2,1.17,1.23
+aod_scaling,star,stage (separate): 3 -> 5 AODs,100,3,5,2245.7,1653.9,26.3,24.2,28.5,1.36,1.32,1.4
+aod_scaling,star,stage (separate): 1 -> 5 AODs,all sizes,1,5,2691.5,983.3,55.3,54.1,56.4,2.24,2.18,2.29
+aod_scaling,star,stage (separate): 1 -> 5 AODs,100,1,5,5397.5,1653.9,69.4,68.5,70.2,3.26,3.17,3.35
+aod_scaling,star,full (interleaved): 1 -> 2 AODs,all sizes,1,2,765.7,567.2,22.9,20.8,24.9,1.3,1.26,1.33
+aod_scaling,star,full (interleaved): 1 -> 2 AODs,100,1,2,1175.4,803.8,31.6,29.5,33.8,1.46,1.42,1.51
+aod_scaling,star,full (interleaved): 2 -> 3 AODs,all sizes,2,3,567.2,506.0,9.6,7.1,11.9,1.11,1.08,1.13
+aod_scaling,star,full (interleaved): 2 -> 3 AODs,100,2,3,803.8,686.5,14.6,11.6,17.4,1.17,1.13,1.21
+aod_scaling,star,full (interleaved): 3 -> 5 AODs,all sizes,3,5,506.0,473.9,5.3,2.6,7.8,1.06,1.03,1.09
+aod_scaling,star,full (interleaved): 3 -> 5 AODs,100,3,5,686.5,610.0,11.1,7.8,14.4,1.13,1.08,1.17
+aod_scaling,star,full (interleaved): 1 -> 5 AODs,all sizes,1,5,765.7,473.9,33.3,31.2,35.2,1.5,1.45,1.54
+aod_scaling,star,full (interleaved): 1 -> 5 AODs,100,1,5,1175.4,610.0,48.1,46.3,49.9,1.93,1.86,2.0
+aod_scaling,star,full (separate): 1 -> 2 AODs,all sizes,1,2,2020.9,1241.3,33.8,32.1,35.4,1.51,1.47,1.55
+aod_scaling,star,full (separate): 1 -> 2 AODs,100,1,2,3847.9,2212.5,42.5,40.9,44.1,1.74,1.69,1.79
+aod_scaling,star,full (separate): 2 -> 3 AODs,all sizes,2,3,1241.3,1006.1,15.4,13.2,17.5,1.18,1.15,1.21
+aod_scaling,star,full (separate): 2 -> 3 AODs,100,2,3,2212.5,1690.0,23.6,21.4,25.9,1.31,1.27,1.35
+aod_scaling,star,full (separate): 3 -> 5 AODs,all sizes,3,5,1006.1,832.9,13.6,11.1,15.9,1.16,1.12,1.19
+aod_scaling,star,full (separate): 3 -> 5 AODs,100,3,5,1690.0,1289.3,23.7,21.2,26.1,1.31,1.27,1.35
+aod_scaling,star,full (separate): 1 -> 5 AODs,all sizes,1,5,2020.9,832.9,50.1,48.6,51.6,2.01,1.94,2.07
+aod_scaling,star,full (separate): 1 -> 5 AODs,100,1,5,3847.9,1289.3,66.5,65.4,67.6,2.98,2.89,3.08
+headline,t,static (separate) -> full configuration (interleaved),all sizes,1,1,37137.0,12714.2,63.5,63.3,63.6,2.74,2.73,2.75
+headline,t,static (separate) -> full configuration (interleaved),100,1,1,57716.5,16588.6,71.3,71.1,71.4,3.48,3.46,3.5
+headline,t,static (separate) -> full configuration (interleaved),16,1,1,19611.0,8875.5,54.7,54.4,55.1,2.21,2.19,2.22
+headline,t,static (separate) -> full configuration (interleaved),all sizes,5,5,17354.5,8047.9,51.8,51.6,51.9,2.07,2.07,2.08
+headline,t,static (separate) -> full configuration (interleaved),100,5,5,22153.2,8583.9,61.3,61.0,61.5,2.58,2.56,2.6
+headline,t,static (separate) -> full configuration (interleaved),16,5,5,12346.8,7679.5,37.8,37.3,38.3,1.61,1.59,1.62
+headline_grid,t,static (separate) -> full configuration (interleaved),16,1,1,19611.0,8875.5,54.7,54.4,55.1,2.21,2.19,2.22
+headline_grid,t,static (separate) -> full configuration (interleaved),36,1,1,29394.6,11316.5,61.5,61.3,61.8,2.6,2.58,2.62
+headline_grid,t,static (separate) -> full configuration (interleaved),64,1,1,41825.8,14076.2,66.3,66.2,66.5,2.97,2.95,2.99
+headline_grid,t,static (separate) -> full configuration (interleaved),100,1,1,57716.5,16588.6,71.3,71.1,71.4,3.48,3.46,3.5
+headline_grid,t,static (separate) -> full configuration (interleaved),16,2,2,14013.5,7691.3,45.1,44.7,45.5,1.82,1.81,1.84
+headline_grid,t,static (separate) -> full configuration (interleaved),36,2,2,19860.1,8380.0,57.8,57.6,58.0,2.37,2.36,2.38
+headline_grid,t,static (separate) -> full configuration (interleaved),64,2,2,26876.1,9702.7,63.9,63.7,64.1,2.77,2.75,2.79
+headline_grid,t,static (separate) -> full configuration (interleaved),100,2,2,35005.9,10969.1,68.7,68.5,68.8,3.19,3.17,3.21
+headline_grid,t,static (separate) -> full configuration (interleaved),16,3,3,13067.4,7699.3,41.1,40.6,41.6,1.7,1.68,1.71
+headline_grid,t,static (separate) -> full configuration (interleaved),36,3,3,17392.1,7899.4,54.6,54.3,54.9,2.2,2.19,2.21
+headline_grid,t,static (separate) -> full configuration (interleaved),64,3,3,22530.2,8603.1,61.8,61.6,62.0,2.62,2.6,2.63
+headline_grid,t,static (separate) -> full configuration (interleaved),100,3,3,27700.9,9613.6,65.3,65.1,65.5,2.88,2.86,2.9
+headline_grid,t,static (separate) -> full configuration (interleaved),16,5,5,12346.8,7679.5,37.8,37.3,38.3,1.61,1.59,1.62
+headline_grid,t,static (separate) -> full configuration (interleaved),36,5,5,15783.2,7851.2,50.3,49.9,50.6,2.01,2.0,2.02
+headline_grid,t,static (separate) -> full configuration (interleaved),64,5,5,19134.8,8076.9,57.8,57.5,58.0,2.37,2.36,2.38
+headline_grid,t,static (separate) -> full configuration (interleaved),100,5,5,22153.2,8583.9,61.3,61.0,61.5,2.58,2.56,2.6
+layout_only,t,static: separate -> interleaved,all sizes,1,1,37137.0,19496.7,42.0,41.8,42.2,1.72,1.72,1.73
+layout_only,t,static: separate -> interleaved,100,1,1,57716.5,23016.7,60.1,59.9,60.4,2.51,2.49,2.52
+layout_only,t,static: separate -> interleaved,16,1,1,19611.0,15521.3,20.9,20.3,21.4,1.26,1.25,1.27
+layout_only,t,static: separate -> interleaved,all sizes,5,5,17354.5,13864.3,18.0,17.6,18.4,1.22,1.21,1.23
+layout_only,t,static: separate -> interleaved,100,5,5,22153.2,15494.8,30.1,29.4,30.7,1.43,1.42,1.44
+layout_only,t,static: separate -> interleaved,16,5,5,12346.8,11917.1,3.5,2.3,4.6,1.04,1.02,1.05
+layout_only,t,stage: separate -> interleaved,all sizes,1,1,52723.1,18146.9,56.3,56.2,56.4,2.29,2.28,2.3
+layout_only,t,stage: separate -> interleaved,100,1,1,102371.8,26336.1,74.3,74.2,74.4,3.89,3.87,3.9
+layout_only,t,stage: separate -> interleaved,16,1,1,16068.1,11047.3,31.2,30.9,31.6,1.45,1.45,1.46
+layout_only,t,stage: separate -> interleaved,all sizes,5,5,19219.1,10806.5,38.3,38.1,38.4,1.62,1.62,1.62
+layout_only,t,stage: separate -> interleaved,100,5,5,29804.3,12395.7,58.4,58.3,58.5,2.4,2.4,2.41
+layout_only,t,stage: separate -> interleaved,16,5,5,11312.8,9332.3,17.5,17.0,18.0,1.21,1.21,1.22
+layout_only,t,full: separate -> interleaved,all sizes,1,1,24977.7,12714.2,46.3,46.2,46.5,1.86,1.86,1.87
+layout_only,t,full: separate -> interleaved,100,1,1,36716.5,16588.6,54.8,54.6,55.1,2.21,2.2,2.22
+layout_only,t,full: separate -> interleaved,16,1,1,13145.3,8875.5,32.5,32.0,33.0,1.48,1.47,1.49
+layout_only,t,full: separate -> interleaved,all sizes,5,5,14258.1,8047.9,30.6,30.3,30.8,1.44,1.44,1.45
+layout_only,t,full: separate -> interleaved,100,5,5,23107.6,8583.9,62.9,62.7,63.1,2.69,2.68,2.71
+layout_only,t,full: separate -> interleaved,16,5,5,7236.1,7679.5,-6.1,-6.7,-5.6,0.94,0.94,0.95
+runtime_only,t,separate: static -> full configuration,all sizes,1,1,37137.0,24977.7,32.0,31.7,32.2,1.47,1.47,1.48
+runtime_only,t,separate: static -> full configuration,100,1,1,57716.5,36716.5,36.4,36.0,36.7,1.57,1.56,1.58
+runtime_only,t,separate: static -> full configuration,16,1,1,19611.0,13145.3,33.0,32.5,33.5,1.49,1.48,1.5
+runtime_only,t,separate: static -> full configuration,all sizes,5,5,17354.5,14258.1,22.0,21.6,22.4,1.28,1.27,1.29
+runtime_only,t,separate: static -> full configuration,100,5,5,22153.2,23107.6,-4.3,-5.1,-3.5,0.96,0.95,0.97
+runtime_only,t,separate: static -> full configuration,16,5,5,12346.8,7236.1,41.4,40.9,41.8,1.71,1.69,1.72
+runtime_only,t,separate: stage compilation -> full configuration,all sizes,1,1,52723.1,24977.7,42.0,41.8,42.2,1.73,1.72,1.73
+runtime_only,t,separate: stage compilation -> full configuration,100,1,1,102371.8,36716.5,64.1,64.0,64.3,2.79,2.78,2.8
+runtime_only,t,separate: stage compilation -> full configuration,16,1,1,16068.1,13145.3,18.2,17.6,18.7,1.22,1.21,1.23
+runtime_only,t,separate: stage compilation -> full configuration,all sizes,5,5,19219.1,14258.1,28.4,28.1,28.7,1.4,1.39,1.4
+runtime_only,t,separate: stage compilation -> full configuration,100,5,5,29804.3,23107.6,22.5,22.1,22.8,1.29,1.28,1.3
+runtime_only,t,separate: stage compilation -> full configuration,16,5,5,11312.8,7236.1,36.0,35.7,36.4,1.56,1.55,1.57
+step,t,separate: static -> stage,all sizes,1,1,37137.0,52723.1,-28.2,-28.6,-27.9,0.78,0.78,0.78
+step,t,separate: static -> stage,100,1,1,57716.5,102371.8,-77.4,-78.2,-76.6,0.56,0.56,0.57
+step,t,separate: static -> stage,16,1,1,19611.0,16068.1,18.1,17.6,18.5,1.22,1.21,1.23
+step,t,separate: static -> stage,all sizes,5,5,17354.5,19219.1,-7.4,-7.7,-7.0,0.93,0.93,0.93
+step,t,separate: static -> stage,100,5,5,22153.2,29804.3,-34.5,-35.3,-33.8,0.74,0.74,0.75
+step,t,separate: static -> stage,16,5,5,12346.8,11312.8,8.4,7.6,9.1,1.09,1.08,1.1
+step,t,separate: stage -> stage_ra,all sizes,1,1,52723.1,37743.5,22.1,21.9,22.2,1.28,1.28,1.29
+step,t,separate: stage -> stage_ra,100,1,1,102371.8,65889.2,35.6,35.5,35.8,1.55,1.55,1.56
+step,t,separate: stage -> stage_ra,16,1,1,16068.1,14845.1,7.6,7.2,8.0,1.08,1.08,1.09
+step,t,separate: stage -> stage_ra,all sizes,5,5,19219.1,16563.2,10.7,10.5,10.9,1.12,1.12,1.12
+step,t,separate: stage -> stage_ra,100,5,5,29804.3,22871.9,23.3,23.1,23.4,1.3,1.3,1.31
+step,t,separate: stage -> stage_ra,16,5,5,11312.8,11203.5,1.0,0.4,1.6,1.01,1.0,1.02
+step,t,separate: stage_ra -> routing,all sizes,1,1,37743.5,34382.4,8.2,8.0,8.4,1.09,1.09,1.09
+step,t,separate: stage_ra -> routing,100,1,1,65889.2,59522.2,9.7,9.5,9.9,1.11,1.1,1.11
+step,t,separate: stage_ra -> routing,16,1,1,14845.1,14027.7,5.5,5.1,5.9,1.06,1.05,1.06
+step,t,separate: stage_ra -> routing,all sizes,5,5,16563.2,16474.1,0.4,0.2,0.7,1.0,1.0,1.01
+step,t,separate: stage_ra -> routing,100,5,5,22871.9,22633.7,1.0,0.8,1.3,1.01,1.01,1.01
+step,t,separate: stage_ra -> routing,16,5,5,11203.5,11147.0,0.5,-0.1,1.1,1.01,1.0,1.01
+step,t,separate: routing -> remat,all sizes,1,1,34382.4,26756.9,15.0,14.7,15.2,1.18,1.17,1.18
+step,t,separate: routing -> remat,100,1,1,59522.2,38604.3,35.1,34.9,35.4,1.54,1.54,1.55
+step,t,separate: routing -> remat,16,1,1,14027.7,14239.7,-1.5,-2.2,-0.9,0.99,0.98,0.99
+step,t,separate: routing -> remat,all sizes,5,5,16474.1,15094.6,13.1,12.6,13.5,1.15,1.14,1.16
+step,t,separate: routing -> remat,100,5,5,22633.7,25046.9,-10.7,-11.3,-10.0,0.9,0.9,0.91
+step,t,separate: routing -> remat,16,5,5,11147.0,7744.9,30.5,30.0,31.0,1.44,1.43,1.45
+step,t,separate: remat -> full,all sizes,1,1,26756.9,24977.7,7.0,6.7,7.3,1.08,1.07,1.08
+step,t,separate: remat -> full,100,1,1,38604.3,36716.5,4.9,4.4,5.4,1.05,1.05,1.06
+step,t,separate: remat -> full,16,1,1,14239.7,13145.3,7.7,6.9,8.4,1.08,1.07,1.09
+step,t,separate: remat -> full,all sizes,5,5,15094.6,14258.1,5.5,4.9,6.1,1.06,1.05,1.06
+step,t,separate: remat -> full,100,5,5,25046.9,23107.6,7.7,7.0,8.4,1.08,1.08,1.09
+step,t,separate: remat -> full,16,5,5,7744.9,7236.1,6.6,5.9,7.2,1.07,1.06,1.08
+runtime_only,t,interleaved: static -> full configuration,all sizes,1,1,19496.7,12714.2,35.6,35.4,35.8,1.55,1.55,1.56
+runtime_only,t,interleaved: static -> full configuration,100,1,1,23016.7,16588.6,27.9,27.5,28.3,1.39,1.38,1.4
+runtime_only,t,interleaved: static -> full configuration,16,1,1,15521.3,8875.5,42.8,42.4,43.2,1.75,1.74,1.76
+runtime_only,t,interleaved: static -> full configuration,all sizes,5,5,13864.3,8047.9,41.6,41.4,41.9,1.71,1.71,1.72
+runtime_only,t,interleaved: static -> full configuration,100,5,5,15494.8,8583.9,44.6,44.2,45.0,1.81,1.79,1.82
+runtime_only,t,interleaved: static -> full configuration,16,5,5,11917.1,7679.5,35.6,34.9,36.2,1.55,1.54,1.57
+runtime_only,t,interleaved: stage compilation -> full configuration,all sizes,1,1,18146.9,12714.2,27.9,27.7,28.1,1.39,1.38,1.39
+runtime_only,t,interleaved: stage compilation -> full configuration,100,1,1,26336.1,16588.6,37.0,36.7,37.3,1.59,1.58,1.6
+runtime_only,t,interleaved: stage compilation -> full configuration,16,1,1,11047.3,8875.5,19.7,19.2,20.1,1.24,1.24,1.25
+runtime_only,t,interleaved: stage compilation -> full configuration,all sizes,5,5,10806.5,8047.9,25.0,24.8,25.2,1.33,1.33,1.34
+runtime_only,t,interleaved: stage compilation -> full configuration,100,5,5,12395.7,8583.9,30.8,30.5,31.0,1.44,1.44,1.45
+runtime_only,t,interleaved: stage compilation -> full configuration,16,5,5,9332.3,7679.5,17.7,17.2,18.2,1.22,1.21,1.22
+step,t,interleaved: static -> stage,all sizes,1,1,19496.7,18146.9,9.2,8.9,9.5,1.1,1.1,1.1
+step,t,interleaved: static -> stage,100,1,1,23016.7,26336.1,-14.4,-15.1,-13.8,0.87,0.87,0.88
+step,t,interleaved: static -> stage,16,1,1,15521.3,11047.3,28.8,28.3,29.3,1.4,1.4,1.41
+step,t,interleaved: static -> stage,all sizes,5,5,13864.3,10806.5,22.1,21.8,22.4,1.28,1.28,1.29
+step,t,interleaved: static -> stage,100,5,5,15494.8,12395.7,20.0,19.4,20.6,1.25,1.24,1.26
+step,t,interleaved: static -> stage,16,5,5,11917.1,9332.3,21.7,20.9,22.4,1.28,1.26,1.29
+step,t,interleaved: stage -> stage_ra,all sizes,1,1,18146.9,17457.7,3.4,3.2,3.7,1.04,1.03,1.04
+step,t,interleaved: stage -> stage_ra,100,1,1,26336.1,25042.5,4.9,4.4,5.4,1.05,1.05,1.06
+step,t,interleaved: stage -> stage_ra,16,1,1,11047.3,10875.4,1.6,1.1,2.1,1.02,1.01,1.02
+step,t,interleaved: stage -> stage_ra,all sizes,5,5,10806.5,10702.9,0.9,0.7,1.2,1.01,1.01,1.01
+step,t,interleaved: stage -> stage_ra,100,5,5,12395.7,12232.7,1.3,1.0,1.6,1.01,1.01,1.02
+step,t,interleaved: stage -> stage_ra,16,5,5,9332.3,9284.9,0.5,-0.1,1.1,1.01,1.0,1.01
+step,t,interleaved: stage_ra -> routing,all sizes,1,1,17457.7,15564.8,9.5,9.3,9.8,1.11,1.1,1.11
+step,t,interleaved: stage_ra -> routing,100,1,1,25042.5,21252.9,15.1,14.7,15.5,1.18,1.17,1.18
+step,t,interleaved: stage_ra -> routing,16,1,1,10875.4,10481.4,3.6,3.1,4.1,1.04,1.03,1.04
+step,t,interleaved: stage_ra -> routing,all sizes,5,5,10702.9,10388.7,2.7,2.5,3.0,1.03,1.03,1.03
+step,t,interleaved: stage_ra -> routing,100,5,5,12232.7,11546.3,5.6,5.3,5.9,1.06,1.06,1.06
+step,t,interleaved: stage_ra -> routing,16,5,5,9284.9,9234.3,0.5,-0.0,1.1,1.01,1.0,1.01
+step,t,interleaved: routing -> remat,all sizes,1,1,15564.8,13769.6,10.7,10.5,10.9,1.12,1.12,1.12
+step,t,interleaved: routing -> remat,100,1,1,21252.9,17814.5,16.2,15.8,16.5,1.19,1.19,1.2
+step,t,interleaved: routing -> remat,16,1,1,10481.4,9673.9,7.7,7.2,8.3,1.08,1.08,1.09
+step,t,interleaved: routing -> remat,all sizes,5,5,10388.7,8321.0,19.5,19.3,19.7,1.24,1.24,1.24
+step,t,interleaved: routing -> remat,100,5,5,11546.3,8668.3,24.9,24.6,25.2,1.33,1.33,1.34
+step,t,interleaved: routing -> remat,16,5,5,9234.3,8207.0,11.1,10.7,11.6,1.13,1.12,1.13
+step,t,interleaved: remat -> full,all sizes,1,1,13769.6,12714.2,7.8,7.5,8.1,1.08,1.08,1.09
+step,t,interleaved: remat -> full,100,1,1,17814.5,16588.6,6.9,6.4,7.3,1.07,1.07,1.08
+step,t,interleaved: remat -> full,16,1,1,9673.9,8875.5,8.3,7.6,8.9,1.09,1.08,1.1
+step,t,interleaved: remat -> full,all sizes,5,5,8321.0,8047.9,3.3,3.1,3.5,1.03,1.03,1.04
+step,t,interleaved: remat -> full,100,5,5,8668.3,8583.9,1.0,0.6,1.4,1.01,1.01,1.01
+step,t,interleaved: remat -> full,16,5,5,8207.0,7679.5,6.4,5.9,6.9,1.07,1.06,1.07
+aod_scaling,t,static (separate): 1 -> 2 AODs,all sizes,1,2,37137.0,23938.9,34.0,33.8,34.2,1.52,1.51,1.52
+aod_scaling,t,static (separate): 1 -> 2 AODs,100,1,2,57716.5,35005.9,39.3,38.9,39.7,1.65,1.64,1.66
+aod_scaling,t,static (separate): 2 -> 3 AODs,all sizes,2,3,23938.9,20172.6,14.1,13.7,14.4,1.16,1.16,1.17
+aod_scaling,t,static (separate): 2 -> 3 AODs,100,2,3,35005.9,27700.9,20.9,20.4,21.4,1.26,1.26,1.27
+aod_scaling,t,static (separate): 3 -> 5 AODs,all sizes,3,5,20172.6,17354.5,12.5,12.1,12.8,1.14,1.14,1.15
+aod_scaling,t,static (separate): 3 -> 5 AODs,100,3,5,27700.9,22153.2,20.0,19.4,20.6,1.25,1.24,1.26
+aod_scaling,t,static (separate): 1 -> 5 AODs,all sizes,1,5,37137.0,17354.5,49.8,49.6,50.0,1.99,1.98,2.0
+aod_scaling,t,static (separate): 1 -> 5 AODs,100,1,5,57716.5,22153.2,61.6,61.3,61.9,2.61,2.59,2.62
+aod_scaling,t,stage (separate): 1 -> 2 AODs,all sizes,1,2,52723.1,31462.4,35.5,35.3,35.6,1.55,1.55,1.55
+aod_scaling,t,stage (separate): 1 -> 2 AODs,100,1,2,102371.8,56764.8,44.6,44.4,44.7,1.8,1.8,1.81
+aod_scaling,t,stage (separate): 2 -> 3 AODs,all sizes,2,3,31462.4,24531.0,18.5,18.3,18.7,1.23,1.22,1.23
+aod_scaling,t,stage (separate): 2 -> 3 AODs,100,2,3,56764.8,41697.4,26.5,26.4,26.7,1.36,1.36,1.36
+aod_scaling,t,stage (separate): 3 -> 5 AODs,all sizes,3,5,24531.0,19219.1,17.5,17.3,17.7,1.21,1.21,1.21
+aod_scaling,t,stage (separate): 3 -> 5 AODs,100,3,5,41697.4,29804.3,28.5,28.4,28.7,1.4,1.4,1.4
+aod_scaling,t,stage (separate): 1 -> 5 AODs,all sizes,1,5,52723.1,19219.1,54.9,54.8,55.0,2.22,2.21,2.22
+aod_scaling,t,stage (separate): 1 -> 5 AODs,100,1,5,102371.8,29804.3,70.9,70.8,70.9,3.43,3.43,3.44
+aod_scaling,t,full (interleaved): 1 -> 2 AODs,all sizes,1,2,12714.2,9185.8,26.1,25.8,26.3,1.35,1.35,1.36
+aod_scaling,t,full (interleaved): 1 -> 2 AODs,100,1,2,16588.6,10969.1,33.9,33.6,34.2,1.51,1.51,1.52
+aod_scaling,t,full (interleaved): 2 -> 3 AODs,all sizes,2,3,9185.8,8453.9,7.3,7.1,7.6,1.08,1.08,1.08
+aod_scaling,t,full (interleaved): 2 -> 3 AODs,100,2,3,10969.1,9613.6,12.4,11.9,12.8,1.14,1.14,1.15
+aod_scaling,t,full (interleaved): 3 -> 5 AODs,all sizes,3,5,8453.9,8047.9,4.4,4.2,4.6,1.05,1.04,1.05
+aod_scaling,t,full (interleaved): 3 -> 5 AODs,100,3,5,9613.6,8583.9,10.7,10.3,11.1,1.12,1.11,1.13
+aod_scaling,t,full (interleaved): 1 -> 5 AODs,all sizes,1,5,12714.2,8047.9,33.7,33.6,33.9,1.51,1.5,1.51
+aod_scaling,t,full (interleaved): 1 -> 5 AODs,100,1,5,16588.6,8583.9,48.3,48.0,48.5,1.93,1.92,1.94
+aod_scaling,t,full (separate): 1 -> 2 AODs,all sizes,1,2,24977.7,18111.2,29.3,29.0,29.5,1.41,1.41,1.42
+aod_scaling,t,full (separate): 1 -> 2 AODs,100,1,2,36716.5,27162.7,26.0,25.6,26.4,1.35,1.34,1.36
+aod_scaling,t,full (separate): 2 -> 3 AODs,all sizes,2,3,18111.2,16042.0,11.9,11.6,12.2,1.14,1.13,1.14
+aod_scaling,t,full (separate): 2 -> 3 AODs,100,2,3,27162.7,24094.6,11.3,10.8,11.8,1.13,1.12,1.13
+aod_scaling,t,full (separate): 3 -> 5 AODs,all sizes,3,5,16042.0,14258.1,11.3,11.0,11.7,1.13,1.12,1.13
+aod_scaling,t,full (separate): 3 -> 5 AODs,100,3,5,24094.6,23107.6,4.1,3.5,4.7,1.04,1.04,1.05
+aod_scaling,t,full (separate): 1 -> 5 AODs,all sizes,1,5,24977.7,14258.1,44.6,44.4,44.9,1.81,1.8,1.81
+aod_scaling,t,full (separate): 1 -> 5 AODs,100,1,5,36716.5,23107.6,37.1,36.7,37.4,1.59,1.58,1.6
+ablation_interleaved,star,static schedule -> FT-Weave stage compilation,all sizes,1,1,1260.9,935.1,29.3,26.9,31.5,1.41,1.37,1.46
+ablation_interleaved,star,static schedule -> FT-Weave stage compilation,100,1,1,1775.2,1542.2,13.1,8.8,17.2,1.15,1.1,1.21
+ablation_interleaved,star,static schedule -> FT-Weave stage compilation,16,1,1,715.5,406.8,43.1,38.3,47.7,1.76,1.62,1.91
+ablation_interleaved,star,static schedule -> FT-Weave stage compilation,all sizes,5,5,1083.3,531.5,50.9,48.9,52.7,2.04,1.96,2.11
+ablation_interleaved,star,static schedule -> FT-Weave stage compilation,100,5,5,1448.3,725.7,49.9,46.9,52.6,2.0,1.88,2.11
+ablation_interleaved,star,static schedule -> FT-Weave stage compilation,16,5,5,666.4,336.0,49.6,45.0,53.9,1.98,1.82,2.17
+ablation_interleaved,star,+ routing-aware teleportation assignment,all sizes,1,1,935.1,921.3,0.9,-1.8,3.4,1.01,0.98,1.04
+ablation_interleaved,star,+ routing-aware teleportation assignment,100,1,1,1542.2,1513.0,1.9,-1.7,5.4,1.02,0.98,1.06
+ablation_interleaved,star,+ routing-aware teleportation assignment,16,1,1,406.8,414.0,-1.8,-7.6,3.9,0.98,0.93,1.04
+ablation_interleaved,star,+ routing-aware teleportation assignment,all sizes,5,5,531.5,528.4,0.4,-2.7,3.3,1.0,0.97,1.03
+ablation_interleaved,star,+ routing-aware teleportation assignment,100,5,5,725.7,714.7,1.5,-2.5,5.3,1.02,0.98,1.06
+ablation_interleaved,star,+ routing-aware teleportation assignment,16,5,5,336.0,339.6,-1.1,-7.9,5.2,0.99,0.93,1.05
+ablation_interleaved,star,+ optimized return,all sizes,1,1,921.3,828.9,8.4,6.0,10.6,1.09,1.06,1.12
+ablation_interleaved,star,+ optimized return,100,1,1,1513.0,1299.6,14.1,10.7,17.3,1.16,1.12,1.21
+ablation_interleaved,star,+ optimized return,16,1,1,414.0,399.8,3.4,-1.9,8.5,1.04,0.98,1.09
+ablation_interleaved,star,+ optimized return,all sizes,5,5,528.4,520.3,1.2,-1.7,4.0,1.01,0.98,1.04
+ablation_interleaved,star,+ optimized return,100,5,5,714.7,688.8,3.6,-0.4,7.3,1.04,1.0,1.08
+ablation_interleaved,star,+ optimized return,16,5,5,339.6,340.9,-0.4,-6.4,5.4,1.0,0.94,1.06
+ablation_interleaved,star,+ relay decomposition of return moves,all sizes,1,1,828.9,809.8,2.2,-0.3,4.6,1.02,1.0,1.05
+ablation_interleaved,star,+ relay decomposition of return moves,100,1,1,1299.6,1268.3,2.4,-1.4,6.1,1.02,0.99,1.07
+ablation_interleaved,star,+ relay decomposition of return moves,16,1,1,399.8,393.1,1.7,-3.8,6.8,1.02,0.96,1.07
+ablation_interleaved,star,+ relay decomposition of return moves,all sizes,5,5,520.3,508.4,2.2,-0.5,4.7,1.02,0.99,1.05
+ablation_interleaved,star,+ relay decomposition of return moves,100,5,5,688.8,671.3,2.5,-1.2,6.2,1.03,0.99,1.07
+ablation_interleaved,star,+ relay decomposition of return moves,16,5,5,340.9,335.8,1.5,-3.9,6.6,1.02,0.96,1.07
+ablation_interleaved,star,+ resource rematerialization,all sizes,1,1,809.8,765.7,4.7,2.1,7.0,1.05,1.02,1.08
+ablation_interleaved,star,+ resource rematerialization,100,1,1,1268.3,1175.4,7.3,4.2,10.5,1.08,1.04,1.12
+ablation_interleaved,star,+ resource rematerialization,16,1,1,393.1,386.3,1.7,-4.8,7.4,1.02,0.95,1.08
+ablation_interleaved,star,+ resource rematerialization,all sizes,5,5,508.4,473.9,6.0,3.3,8.5,1.06,1.03,1.09
+ablation_interleaved,star,+ resource rematerialization,100,5,5,671.3,610.0,9.1,5.7,12.6,1.1,1.06,1.14
+ablation_interleaved,star,+ resource rematerialization,16,5,5,335.8,330.9,1.5,-5.1,7.2,1.02,0.95,1.08
+ablation_interleaved,star,+ speculative lookahead angles,all sizes,1,1,765.7,816.3,-6.4,-9.2,-3.8,0.94,0.92,0.96
+ablation_interleaved,star,+ speculative lookahead angles,100,1,1,1175.4,1290.8,-9.8,-14.3,-5.7,0.91,0.88,0.95
+ablation_interleaved,star,+ speculative lookahead angles,16,1,1,386.3,420.1,-8.7,-15.6,-2.1,0.92,0.87,0.98
+ablation_interleaved,star,+ speculative lookahead angles,all sizes,5,5,473.9,547.0,-15.7,-18.9,-12.5,0.86,0.84,0.89
+ablation_interleaved,star,+ speculative lookahead angles,100,5,5,610.0,698.0,-14.4,-19.1,-10.1,0.87,0.84,0.91
+ablation_interleaved,star,+ speculative lookahead angles,16,5,5,330.9,386.5,-16.8,-24.2,-9.5,0.86,0.8,0.91
+ablation_interleaved,star,uniform -> success-rate-aware factory shares,all sizes,1,1,914.6,921.3,-0.2,-2.8,2.3,1.0,0.97,1.02
+ablation_interleaved,star,uniform -> success-rate-aware factory shares,100,1,1,1489.1,1513.0,-1.6,-5.2,1.9,0.98,0.95,1.02
+ablation_interleaved,star,uniform -> success-rate-aware factory shares,16,1,1,422.0,414.0,1.9,-4.6,7.9,1.02,0.96,1.09
+ablation_interleaved,star,uniform -> success-rate-aware factory shares,all sizes,5,5,524.5,528.4,-0.4,-3.6,2.5,1.0,0.97,1.03
+ablation_interleaved,star,uniform -> success-rate-aware factory shares,100,5,5,709.9,714.7,-0.7,-4.9,3.5,0.99,0.95,1.04
+ablation_interleaved,star,uniform -> success-rate-aware factory shares,16,5,5,346.9,339.6,2.1,-5.4,8.9,1.02,0.95,1.1
+ablation_interleaved,star,synchronous -> asynchronous policy,all sizes,1,1,779.1,779.3,0.1,-2.5,2.7,1.0,0.98,1.03
+ablation_interleaved,star,synchronous -> asynchronous policy,100,1,1,1194.0,1217.4,-2.0,-5.4,1.4,0.98,0.95,1.01
+ablation_interleaved,star,synchronous -> asynchronous policy,16,1,1,392.6,393.8,-0.3,-7.2,6.1,1.0,0.93,1.07
+ablation_interleaved,star,synchronous -> asynchronous policy,all sizes,5,5,481.2,480.3,0.1,-2.6,2.7,1.0,0.97,1.03
+ablation_interleaved,star,synchronous -> asynchronous policy,100,5,5,619.8,619.4,0.1,-4.0,3.9,1.0,0.96,1.04
+ablation_interleaved,star,synchronous -> asynchronous policy,16,5,5,335.7,336.9,-0.4,-7.2,6.1,1.0,0.93,1.06
+ablation_interleaved,t,static schedule -> FT-Weave stage compilation,all sizes,1,1,19496.7,18146.9,9.2,8.9,9.5,1.1,1.1,1.1
+ablation_interleaved,t,static schedule -> FT-Weave stage compilation,100,1,1,23016.7,26336.1,-14.4,-15.1,-13.8,0.87,0.87,0.88
+ablation_interleaved,t,static schedule -> FT-Weave stage compilation,16,1,1,15521.3,11047.3,28.8,28.3,29.3,1.4,1.4,1.41
+ablation_interleaved,t,static schedule -> FT-Weave stage compilation,all sizes,5,5,13864.3,10806.5,22.1,21.8,22.4,1.28,1.28,1.29
+ablation_interleaved,t,static schedule -> FT-Weave stage compilation,100,5,5,15494.8,12395.7,20.0,19.4,20.6,1.25,1.24,1.26
+ablation_interleaved,t,static schedule -> FT-Weave stage compilation,16,5,5,11917.1,9332.3,21.7,20.9,22.4,1.28,1.26,1.29
+ablation_interleaved,t,+ routing-aware teleportation assignment,all sizes,1,1,18146.9,17457.7,3.4,3.2,3.7,1.04,1.03,1.04
+ablation_interleaved,t,+ routing-aware teleportation assignment,100,1,1,26336.1,25042.5,4.9,4.4,5.4,1.05,1.05,1.06
+ablation_interleaved,t,+ routing-aware teleportation assignment,16,1,1,11047.3,10875.4,1.6,1.1,2.1,1.02,1.01,1.02
+ablation_interleaved,t,+ routing-aware teleportation assignment,all sizes,5,5,10806.5,10702.9,0.9,0.7,1.2,1.01,1.01,1.01
+ablation_interleaved,t,+ routing-aware teleportation assignment,100,5,5,12395.7,12232.7,1.3,1.0,1.6,1.01,1.01,1.02
+ablation_interleaved,t,+ routing-aware teleportation assignment,16,5,5,9332.3,9284.9,0.5,-0.1,1.1,1.01,1.0,1.01
+ablation_interleaved,t,+ rebatched return,all sizes,1,1,17457.7,15564.8,9.5,9.3,9.8,1.11,1.1,1.11
+ablation_interleaved,t,+ rebatched return,100,1,1,25042.5,21252.9,15.1,14.7,15.5,1.18,1.17,1.18
+ablation_interleaved,t,+ rebatched return,16,1,1,10875.4,10481.4,3.6,3.1,4.1,1.04,1.03,1.04
+ablation_interleaved,t,+ rebatched return,all sizes,5,5,10702.9,10388.7,2.7,2.5,3.0,1.03,1.03,1.03
+ablation_interleaved,t,+ rebatched return,100,5,5,12232.7,11546.3,5.6,5.3,5.9,1.06,1.06,1.06
+ablation_interleaved,t,+ rebatched return,16,5,5,9284.9,9234.3,0.5,-0.0,1.1,1.01,1.0,1.01
+ablation_interleaved,t,+ resource rematerialization,all sizes,1,1,15564.8,13769.6,10.7,10.5,10.9,1.12,1.12,1.12
+ablation_interleaved,t,+ resource rematerialization,100,1,1,21252.9,17814.5,16.2,15.8,16.5,1.19,1.19,1.2
+ablation_interleaved,t,+ resource rematerialization,16,1,1,10481.4,9673.9,7.7,7.2,8.3,1.08,1.08,1.09
+ablation_interleaved,t,+ resource rematerialization,all sizes,5,5,10388.7,8321.0,19.5,19.3,19.7,1.24,1.24,1.24
+ablation_interleaved,t,+ resource rematerialization,100,5,5,11546.3,8668.3,24.9,24.6,25.2,1.33,1.33,1.34
+ablation_interleaved,t,+ resource rematerialization,16,5,5,9234.3,8207.0,11.1,10.7,11.6,1.13,1.12,1.13
+ablation_interleaved,t,+ check-stage redistribution,all sizes,1,1,13769.6,12714.2,7.8,7.5,8.1,1.08,1.08,1.09
+ablation_interleaved,t,+ check-stage redistribution,100,1,1,17814.5,16588.6,6.9,6.4,7.3,1.07,1.07,1.08
+ablation_interleaved,t,+ check-stage redistribution,16,1,1,9673.9,8875.5,8.3,7.6,8.9,1.09,1.08,1.1
+ablation_interleaved,t,+ check-stage redistribution,all sizes,5,5,8321.0,8047.9,3.3,3.1,3.5,1.03,1.03,1.04
+ablation_interleaved,t,+ check-stage redistribution,100,5,5,8668.3,8583.9,1.0,0.6,1.4,1.01,1.01,1.01
+ablation_interleaved,t,+ check-stage redistribution,16,5,5,8207.0,7679.5,6.4,5.9,6.9,1.07,1.06,1.07
+ablation_separate,star,static schedule -> FT-Weave stage compilation,all sizes,1,1,2926.1,2691.5,14.9,13.0,16.7,1.17,1.15,1.2
+ablation_separate,star,static schedule -> FT-Weave stage compilation,100,1,1,5337.0,5397.5,-1.1,-3.9,1.5,0.99,0.96,1.02
+ablation_separate,star,static schedule -> FT-Weave stage compilation,16,1,1,986.9,675.0,31.6,26.8,36.2,1.46,1.37,1.57
+ablation_separate,star,static schedule -> FT-Weave stage compilation,all sizes,5,5,1716.9,983.3,43.8,42.0,45.4,1.78,1.72,1.83
+ablation_separate,star,static schedule -> FT-Weave stage compilation,100,5,5,2671.9,1653.9,38.1,35.3,40.7,1.62,1.54,1.69
+ablation_separate,star,static schedule -> FT-Weave stage compilation,16,5,5,811.3,455.0,43.9,39.2,48.3,1.78,1.64,1.94
+ablation_separate,star,+ routing-aware teleportation assignment,all sizes,1,1,2691.5,2304.0,12.1,10.3,13.9,1.14,1.11,1.16
+ablation_separate,star,+ routing-aware teleportation assignment,100,1,1,5397.5,4501.0,16.6,14.6,18.6,1.2,1.17,1.23
+ablation_separate,star,+ routing-aware teleportation assignment,16,1,1,675.0,628.5,6.9,1.5,12.0,1.07,1.02,1.14
+ablation_separate,star,+ routing-aware teleportation assignment,all sizes,5,5,983.3,931.7,4.1,1.6,6.5,1.04,1.02,1.07
+ablation_separate,star,+ routing-aware teleportation assignment,100,5,5,1653.9,1520.3,8.1,5.1,11.0,1.09,1.05,1.12
+ablation_separate,star,+ routing-aware teleportation assignment,16,5,5,455.0,450.0,1.1,-6.3,7.9,1.01,0.94,1.09
+ablation_separate,star,+ optimized return,all sizes,1,1,2304.0,2152.9,4.8,2.6,6.9,1.05,1.03,1.07
+ablation_separate,star,+ optimized return,100,1,1,4501.0,4114.9,8.6,6.0,11.1,1.09,1.06,1.13
+ablation_separate,star,+ optimized return,16,1,1,628.5,624.5,0.6,-5.7,6.5,1.01,0.95,1.07
+ablation_separate,star,+ optimized return,all sizes,5,5,931.7,904.7,1.9,-0.9,4.6,1.02,0.99,1.05
+ablation_separate,star,+ optimized return,100,5,5,1520.3,1442.1,5.1,2.1,8.3,1.05,1.02,1.09
+ablation_separate,star,+ optimized return,16,5,5,450.0,455.1,-1.1,-9.2,6.6,0.99,0.92,1.07
+ablation_separate,star,+ relay decomposition of return moves,all sizes,1,1,2152.9,2051.2,4.8,2.5,6.9,1.05,1.03,1.07
+ablation_separate,star,+ relay decomposition of return moves,100,1,1,4114.9,3929.8,4.5,1.7,7.2,1.05,1.02,1.08
+ablation_separate,star,+ relay decomposition of return moves,16,1,1,624.5,596.1,4.5,-1.9,10.5,1.05,0.98,1.12
+ablation_separate,star,+ relay decomposition of return moves,all sizes,5,5,904.7,883.6,2.1,-0.7,4.8,1.02,0.99,1.05
+ablation_separate,star,+ relay decomposition of return moves,100,5,5,1442.1,1402.7,2.7,-0.5,5.8,1.03,1.0,1.06
+ablation_separate,star,+ relay decomposition of return moves,16,5,5,455.1,449.1,1.3,-6.9,9.0,1.01,0.94,1.1
+ablation_separate,star,+ resource rematerialization,all sizes,1,1,2051.2,2020.9,1.4,-0.9,3.5,1.01,0.99,1.04
+ablation_separate,star,+ resource rematerialization,100,1,1,3929.8,3847.9,2.1,-0.7,4.9,1.02,0.99,1.05
+ablation_separate,star,+ resource rematerialization,16,1,1,596.1,582.1,2.4,-4.2,8.4,1.02,0.96,1.09
+ablation_separate,star,+ resource rematerialization,all sizes,5,5,883.6,832.9,5.0,2.2,7.6,1.05,1.02,1.08
+ablation_separate,star,+ resource rematerialization,100,5,5,1402.7,1289.3,8.1,5.0,11.1,1.09,1.05,1.12
+ablation_separate,star,+ resource rematerialization,16,5,5,449.1,433.6,3.5,-4.2,10.6,1.04,0.96,1.12
+ablation_separate,star,+ speculative lookahead angles,all sizes,1,1,2020.9,2122.8,-5.0,-7.3,-2.8,0.95,0.93,0.97
+ablation_separate,star,+ speculative lookahead angles,100,1,1,3847.9,4070.4,-5.8,-8.6,-3.1,0.95,0.92,0.97
+ablation_separate,star,+ speculative lookahead angles,16,1,1,582.1,622.0,-6.9,-13.8,-0.5,0.94,0.88,1.0
+ablation_separate,star,+ speculative lookahead angles,all sizes,5,5,832.9,932.2,-12.6,-15.5,-9.8,0.89,0.87,0.91
+ablation_separate,star,+ speculative lookahead angles,100,5,5,1289.3,1454.8,-12.8,-17.0,-8.9,0.89,0.85,0.92
+ablation_separate,star,+ speculative lookahead angles,16,5,5,433.6,508.0,-17.2,-25.0,-9.8,0.85,0.8,0.91
+ablation_separate,star,uniform -> success-rate-aware factory shares,all sizes,1,1,2211.1,2304.0,-3.1,-5.4,-0.9,0.97,0.95,0.99
+ablation_separate,star,uniform -> success-rate-aware factory shares,100,1,1,4240.7,4501.0,-6.1,-9.4,-3.0,0.94,0.91,0.97
+ablation_separate,star,uniform -> success-rate-aware factory shares,16,1,1,617.0,628.5,-1.9,-8.1,4.1,0.98,0.92,1.04
+ablation_separate,star,uniform -> success-rate-aware factory shares,all sizes,5,5,903.1,931.7,-2.7,-5.7,0.0,0.97,0.95,1.0
+ablation_separate,star,uniform -> success-rate-aware factory shares,100,5,5,1462.1,1520.3,-4.0,-7.5,-0.6,0.96,0.93,0.99
+ablation_separate,star,uniform -> success-rate-aware factory shares,16,5,5,440.7,450.0,-2.1,-10.0,5.2,0.98,0.91,1.05
+ablation_separate,star,synchronous -> asynchronous policy,all sizes,1,1,2118.5,2108.3,0.2,-2.0,2.2,1.0,0.98,1.02
+ablation_separate,star,synchronous -> asynchronous policy,100,1,1,4022.2,4017.9,0.1,-2.8,3.0,1.0,0.97,1.03
+ablation_separate,star,synchronous -> asynchronous policy,16,1,1,609.5,615.7,-1.0,-7.4,5.0,0.99,0.93,1.05
+ablation_separate,star,synchronous -> asynchronous policy,all sizes,5,5,849.0,851.6,-0.3,-3.0,2.2,1.0,0.97,1.02
+ablation_separate,star,synchronous -> asynchronous policy,100,5,5,1321.0,1338.6,-1.3,-4.6,1.7,0.99,0.96,1.02
+ablation_separate,star,synchronous -> asynchronous policy,16,5,5,438.6,438.3,0.1,-7.4,7.0,1.0,0.93,1.08
+ablation_separate,t,static schedule -> FT-Weave stage compilation,all sizes,1,1,37137.0,52723.1,-28.2,-28.6,-27.9,0.78,0.78,0.78
+ablation_separate,t,static schedule -> FT-Weave stage compilation,100,1,1,57716.5,102371.8,-77.4,-78.2,-76.6,0.56,0.56,0.57
+ablation_separate,t,static schedule -> FT-Weave stage compilation,16,1,1,19611.0,16068.1,18.1,17.6,18.5,1.22,1.21,1.23
+ablation_separate,t,static schedule -> FT-Weave stage compilation,all sizes,5,5,17354.5,19219.1,-7.4,-7.7,-7.0,0.93,0.93,0.93
+ablation_separate,t,static schedule -> FT-Weave stage compilation,100,5,5,22153.2,29804.3,-34.5,-35.3,-33.8,0.74,0.74,0.75
+ablation_separate,t,static schedule -> FT-Weave stage compilation,16,5,5,12346.8,11312.8,8.4,7.6,9.1,1.09,1.08,1.1
+ablation_separate,t,+ routing-aware teleportation assignment,all sizes,1,1,52723.1,37743.5,22.1,21.9,22.2,1.28,1.28,1.29
+ablation_separate,t,+ routing-aware teleportation assignment,100,1,1,102371.8,65889.2,35.6,35.5,35.8,1.55,1.55,1.56
+ablation_separate,t,+ routing-aware teleportation assignment,16,1,1,16068.1,14845.1,7.6,7.2,8.0,1.08,1.08,1.09
+ablation_separate,t,+ routing-aware teleportation assignment,all sizes,5,5,19219.1,16563.2,10.7,10.5,10.9,1.12,1.12,1.12
+ablation_separate,t,+ routing-aware teleportation assignment,100,5,5,29804.3,22871.9,23.3,23.1,23.4,1.3,1.3,1.31
+ablation_separate,t,+ routing-aware teleportation assignment,16,5,5,11312.8,11203.5,1.0,0.4,1.6,1.01,1.0,1.02
+ablation_separate,t,+ rebatched return,all sizes,1,1,37743.5,34382.4,8.2,8.0,8.4,1.09,1.09,1.09
+ablation_separate,t,+ rebatched return,100,1,1,65889.2,59522.2,9.7,9.5,9.9,1.11,1.1,1.11
+ablation_separate,t,+ rebatched return,16,1,1,14845.1,14027.7,5.5,5.1,5.9,1.06,1.05,1.06
+ablation_separate,t,+ rebatched return,all sizes,5,5,16563.2,16474.1,0.4,0.2,0.7,1.0,1.0,1.01
+ablation_separate,t,+ rebatched return,100,5,5,22871.9,22633.7,1.0,0.8,1.3,1.01,1.01,1.01
+ablation_separate,t,+ rebatched return,16,5,5,11203.5,11147.0,0.5,-0.1,1.1,1.01,1.0,1.01
+ablation_separate,t,+ resource rematerialization,all sizes,1,1,34382.4,26756.9,15.0,14.7,15.2,1.18,1.17,1.18
+ablation_separate,t,+ resource rematerialization,100,1,1,59522.2,38604.3,35.1,34.9,35.4,1.54,1.54,1.55
+ablation_separate,t,+ resource rematerialization,16,1,1,14027.7,14239.7,-1.5,-2.2,-0.9,0.99,0.98,0.99
+ablation_separate,t,+ resource rematerialization,all sizes,5,5,16474.1,15094.6,13.1,12.6,13.5,1.15,1.14,1.16
+ablation_separate,t,+ resource rematerialization,100,5,5,22633.7,25046.9,-10.7,-11.3,-10.0,0.9,0.9,0.91
+ablation_separate,t,+ resource rematerialization,16,5,5,11147.0,7744.9,30.5,30.0,31.0,1.44,1.43,1.45
+ablation_separate,t,+ check-stage redistribution,all sizes,1,1,26756.9,24977.7,7.0,6.7,7.3,1.08,1.07,1.08
+ablation_separate,t,+ check-stage redistribution,100,1,1,38604.3,36716.5,4.9,4.4,5.4,1.05,1.05,1.06
+ablation_separate,t,+ check-stage redistribution,16,1,1,14239.7,13145.3,7.7,6.9,8.4,1.08,1.07,1.09
+ablation_separate,t,+ check-stage redistribution,all sizes,5,5,15094.6,14258.1,5.5,4.9,6.1,1.06,1.05,1.06
+ablation_separate,t,+ check-stage redistribution,100,5,5,25046.9,23107.6,7.7,7.0,8.4,1.08,1.08,1.09
+ablation_separate,t,+ check-stage redistribution,16,5,5,7744.9,7236.1,6.6,5.9,7.2,1.07,1.06,1.08

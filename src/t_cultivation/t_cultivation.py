@@ -21,6 +21,7 @@ from src.execution_log import (
     clean_up_execution_log,
     LogicalSEScheduler,
 )
+from src.static_schedule import static_factory_owners
 from src.t_cultivation.rus import rus_teleportation
 from src.t_cultivation.simulation import (
     simulate_RUS_teleportation,
@@ -58,6 +59,8 @@ def t_cultivation_execution(
     trivial_return: bool = False,
     decompose_move: bool = False,
     redistribute_stage1_success: bool = True,
+    static_schedule: bool = False,
+    rematerialize: bool = False,
 ) -> list[dict[str, Any]]:
     """
     Execute a quantum circuit using T cultivation.
@@ -79,9 +82,36 @@ def t_cultivation_execution(
             :func:`redistribute_stage1_successes`. If False, raw subfactory outcomes are
             kept and no patch-redistribution moves occur.
 
+        static_schedule: fully static baseline with no runtime scheduling. The
+            factories are assigned to the T-consuming qubits at compile time
+            (``src.static_schedule.static_factory_owners``): each qubit keeps the
+            factory at its matching layout position, plus a second one of its
+            row/column when at most half of the qubits consume T states. A
+            qubit only consumes T states cultivated in its own factories, a
+            factory whose qubit needs no further state stays idle, and
+            teleportation moves follow a
+            fixed row-by-row order in which only the mask of ready factories is
+            applied. Requires ``trivial_return=True`` and
+            ``redistribute_stage1_success=False``.
+
+        rematerialize: resource rematerialization for T states (the counterpart
+            of ``consider_skip_rus`` in STAR). When a teleportation round would
+            serve only part of the waiting qubits and its round-trip movement
+            takes longer than another cultivation round, the ready states are
+            held and the failed factories cultivate again, so the next movement
+            round is fuller and its matches are shorter. Not combinable with
+            ``static_schedule``.
+
     Returns:
         execution_log: List of execution event dictionaries with timestamps and details.
     """
+    if static_schedule and rematerialize:
+        raise ValueError("rematerialize cannot be combined with static_schedule")
+    if static_schedule and (not trivial_return or redistribute_stage1_success):
+        raise ValueError(
+            "static_schedule requires trivial_return=True and "
+            "redistribute_stage1_success=False"
+        )
     _cfg = tcfg.get_config()
     logger.info("t_cultivation config (current global):")
     for _k in sorted(_cfg.keys()):
@@ -223,6 +253,22 @@ def t_cultivation_execution(
         start_time = max(earliest_start, aod_earliest_available_time[factory_aod_id])
         return factory_aod_id, start_time
 
+    # T/Tdg nodes whose teleportation has been dispatched but not yet resolved.
+    in_flight_t_nodes: set[int] = set()
+    in_flight_factories: set[int] = set()
+    # Static schedule: T gates still owed to each qubit (= to its own factory).
+    remaining_t_per_qubit: dict[int, int] = {}
+    if static_schedule:
+        for inst in expanded_circuit:
+            if inst["gate"] in {"T", "Tdg"}:
+                for q in inst.get("targets", []):
+                    remaining_t_per_qubit[q] = remaining_t_per_qubit.get(q, 0) + 1
+    static_owner: Optional[dict[int, int]] = (
+        static_factory_owners(remaining_t_per_qubit, logic_qubit_locations, n_factories)
+        if static_schedule
+        else None
+    )
+
     def mark_node_completed(node: int):
         nonlocal t_tdg_implemented_count
         if node in completed_nodes:
@@ -230,6 +276,9 @@ def t_cultivation_execution(
         completed_nodes.add(node)
         if expanded_circuit[node]["gate"] in {"T", "Tdg"}:
             t_tdg_implemented_count += 1
+            if static_schedule:
+                for q in expanded_circuit[node].get("targets", []):
+                    remaining_t_per_qubit[q] -= 1
         logger.debug("Completed node=%d gate=%s", node, expanded_circuit[node]["gate"])
         for successor in successors[node]:
             remaining_deps[successor] -= 1
@@ -269,6 +318,31 @@ def t_cultivation_execution(
             return False
         return True
 
+    def cultivation_in_progress() -> bool:
+        return any(
+            f.state in (FactoryStateT.STAGE_1, FactoryStateT.STAGE_2)
+            for f in factory_pool.factories
+        )
+
+    def should_hold_ready_states(pairs, batches, n_waiting_qubits: int) -> bool:
+        """Rematerialization: hold the ready states and cultivate another round
+        instead of moving now, when the round would leave qubits unserved and
+        its round-trip movement outlasts a cultivation round."""
+        if len(pairs) >= n_waiting_qubits:
+            return False  # every waiting qubit is served
+        more_states_coming = cultivation_in_progress() or (
+            bool(factory_pool.get_idle_factories())
+            and should_schedule_t_preparation_for_remaining_demand()
+        )
+        if not more_states_coming:
+            return False
+        aod_load = [0.0] * n_aods
+        for batch in batches:
+            longest = max(move_duration(xq, yq, xf, yf) for _, xq, yq, _, xf, yf in batch)
+            aod_load[aod_load.index(min(aod_load))] += longest
+        round_trip = 2 * max(aod_load) + tcfg.CNOT_TIME
+        return round_trip > tcfg.SE_STAGE_1 + se_stage_2_duration
+
     def maybe_enqueue_rus_start(at_time: float) -> None:
         """If T gates are ready and factories hold magic, schedule RUS (one pending max)."""
         if not ready_t:
@@ -299,17 +373,47 @@ def t_cultivation_execution(
         )
 
     def schedule_t_preparation(at_time: float):
-        if sync_stages and any(
-            f.state
-            in (FactoryStateT.STAGE_2, FactoryStateT.WAIT_FOR_RUS, FactoryStateT.RUS)
-            for f in factory_pool.get_busy_factories()
-        ):
+        if static_schedule or rematerialize:
+            # Fixed rounds: the idle factories restart together once the
+            # current round has drained (no factory cultivating and no
+            # teleportation under way). A factory may keep holding a ready state
+            # while its qubit waits for the shared Clifford layer; that must not
+            # block the others, whose T gates that layer is waiting for.
+            blocked = any(
+                f.state
+                in (FactoryStateT.STAGE_1, FactoryStateT.STAGE_2, FactoryStateT.RUS)
+                or f.id in in_flight_factories
+                for f in factory_pool.factories
+            )
+        else:
+            blocked = sync_stages and any(
+                f.state
+                in (FactoryStateT.STAGE_2, FactoryStateT.WAIT_FOR_RUS, FactoryStateT.RUS)
+                for f in factory_pool.get_busy_factories()
+            )
+        if blocked:
             logger.debug(
                 "Delayed stage-1 restart at t=%.3f due to synchronized stage/RUS barrier",
                 at_time,
             )
             return
         idle_factories = deque(factory_pool.get_idle_factories())
+        if static_schedule:
+            # A factory only cultivates while its own qubit still needs T states.
+            # States already cultivating or held for the same qubit count
+            # against its remaining demand.
+            supply: dict[int, int] = {}
+            for f in factory_pool.factories:
+                if f.state != FactoryStateT.IDLE:
+                    owner = static_owner[f.id]
+                    supply[owner] = supply.get(owner, 0) + 1
+            selected = []
+            for f in idle_factories:
+                owner = static_owner[f.id]
+                if remaining_t_per_qubit.get(owner, 0) > supply.get(owner, 0):
+                    supply[owner] = supply.get(owner, 0) + 1
+                    selected.append(f)
+            idle_factories = deque(selected)
         factory_ids = [f.id for f in idle_factories]
         if not factory_ids:
             return
@@ -627,106 +731,128 @@ def t_cultivation_execution(
                     ),
                 )
         if same_time_events["rus_start"]:
-            wave_factory_ids: list[int] = []
-            for event in same_time_events["rus_start"]:
-                wave_factory_ids.extend(event["factory_list"])
-            wave_factory_ids = list(dict.fromkeys(wave_factory_ids))
-            # Magic ready at *any* factory in WAIT_FOR_RUS, including leftovers from a
-            # previous wave when num_factories > num_qubits (Hungarian used only one
-            # factory per qubit; others stayed WAIT_FOR_RUS and must be eligible next).
-            wait_for_rus_ids = [f.id for f in factory_pool.get_wait_for_rus_factories()]
-            logger.debug(
-                "rus_start at t=%.3f wave_factories=%s wait_for_rus=%s",
-                current_time,
-                wave_factory_ids,
-                wait_for_rus_ids,
-            )
-            local_time = current_time
-            qubits_to_teleport = []
-            qubit_idx_to_node = {}
-            if not ready_t:
-                if not wait_for_rus_ids:
-                    logger.debug(
-                        "rus_start at t=%.3f: no T gates ready and no WAIT_FOR_RUS factories",
-                        local_time,
+            # One-shot loop: ``continue`` below leaves only this block, so events of
+            # other types that share this timestamp are still processed.
+            for _ in (0,):
+                wave_factory_ids: list[int] = []
+                for event in same_time_events["rus_start"]:
+                    wave_factory_ids.extend(event["factory_list"])
+                wave_factory_ids = list(dict.fromkeys(wave_factory_ids))
+                # Magic ready at *any* factory in WAIT_FOR_RUS, including leftovers from a
+                # previous wave when num_factories > num_qubits (Hungarian used only one
+                # factory per qubit; others stayed WAIT_FOR_RUS and must be eligible next).
+                wait_for_rus_ids = [f.id for f in factory_pool.get_wait_for_rus_factories()]
+                logger.debug(
+                    "rus_start at t=%.3f wave_factories=%s wait_for_rus=%s",
+                    current_time,
+                    wave_factory_ids,
+                    wait_for_rus_ids,
+                )
+                local_time = current_time
+                qubits_to_teleport = []
+                qubit_idx_to_node = {}
+                if not ready_t:
+                    if not wait_for_rus_ids:
+                        logger.debug(
+                            "rus_start at t=%.3f: no T gates ready and no WAIT_FOR_RUS factories",
+                            local_time,
+                        )
+                        continue
+                    heapq.heappush(
+                        events,
+                        (
+                            local_time + 1,
+                            next(event_counter),
+                            {
+                                "type": "rus_start",
+                                "factory_list": wait_for_rus_ids,
+                                "aod_id": same_time_events["rus_start"][0]["aod_id"],
+                            },
+                        ),
                     )
                     continue
-                heapq.heappush(
-                    events,
-                    (
-                        local_time + 1,
-                        next(event_counter),
-                        {
-                            "type": "rus_start",
-                            "factory_list": wait_for_rus_ids,
-                            "aod_id": same_time_events["rus_start"][0]["aod_id"],
-                        },
-                    ),
-                )
-                continue
-            if not wait_for_rus_ids:
-                logger.warning(
-                    "rus_start at t=%.3f but no factories in WAIT_FOR_RUS; skipping batch",
-                    current_time,
-                )
-                continue
-            for ready_node in ready_t:
-                instr = expanded_circuit[ready_node]
-                qubits_to_teleport.extend(instr.get("targets", []))
-                for q in instr.get("targets", []):
-                    qubit_idx_to_node[q] = ready_node
+                if not wait_for_rus_ids:
+                    logger.warning(
+                        "rus_start at t=%.3f but no factories in WAIT_FOR_RUS; skipping batch",
+                        current_time,
+                    )
+                    continue
+                for ready_node in ready_t:
+                    if ready_node in in_flight_t_nodes:
+                        continue  # its teleportation is already under way
+                    instr = expanded_circuit[ready_node]
+                    qubits_to_teleport.extend(instr.get("targets", []))
+                    for q in instr.get("targets", []):
+                        qubit_idx_to_node[q] = ready_node
 
-            qubit_factory_pairs, routing_batches = rus_teleportation(
-                qubits_to_teleport,
-                logic_qubit_locations,
-                factory_pool,
-                wait_for_rus_ids,
-                qubit_to_node=qubit_idx_to_node,
-                longest_path_to_sink=longest_path_to_sink,
-                critical_path_weight=tcfg.RUS_ASSIGNMENT_CRITICAL_PATH_WEIGHT,
-            )
-            logger.debug(
-                "RUS start at t=%.3f ready_t=%d assigned_pairs=%d",
-                local_time,
-                len(ready_t),
-                len(qubit_factory_pairs),
-            )
-            if qubit_factory_pairs and routing_batches:
-                # Execute movement to factories
-                local_time = execute_movement(
-                    routing_batches,
-                    execution_log,
-                    local_time,
-                    aod_earliest_available_time,
-                )
-                # find earliest available AOD for teleportation (including AOD 0)
-                aod_idx, rus_start_time = pick_any_aod(local_time)
-                local_time = execute_rus_teleportation(
-                    qubit_factory_pairs,
-                    rus_start_time,
-                    execution_log,
-                    aod_idx,
-                    logical_se_scheduler=logical_se_scheduler,
-                )
-                aod_earliest_available_time[aod_idx] = local_time
-                logger.debug(
-                    f"RUS teleportation executed, update AOD available time: {aod_earliest_available_time}"
-                )
-                # Schedule teleportation event
-                heapq.heappush(
-                    events,
+                qubit_factory_pairs, routing_batches = rus_teleportation(
+                    qubits_to_teleport,
+                    logic_qubit_locations,
+                    factory_pool,
                     (
-                        local_time,
-                        next(event_counter),
-                        {
-                            "type": "rus_teleportation",
-                            "qubit_factory_pairs": qubit_factory_pairs,
-                            "qubit_idx_to_node": qubit_idx_to_node,
-                            "routing_batches": routing_batches,
-                            "aod_id": aod_idx,
-                        },
+                        # a state already on its way cannot be dispatched again
+                        [f for f in wait_for_rus_ids if f not in in_flight_factories]
+                        if static_schedule
+                        else wait_for_rus_ids
                     ),
+                    qubit_to_node=qubit_idx_to_node,
+                    longest_path_to_sink=longest_path_to_sink,
+                    critical_path_weight=tcfg.RUS_ASSIGNMENT_CRITICAL_PATH_WEIGHT,
+                    static_owner=static_owner,
+                    n_aods=n_aods,
                 )
+                logger.debug(
+                    "RUS start at t=%.3f ready_t=%d assigned_pairs=%d",
+                    local_time,
+                    len(ready_t),
+                    len(qubit_factory_pairs),
+                )
+                if (
+                    rematerialize
+                    and qubit_factory_pairs
+                    and should_hold_ready_states(
+                        qubit_factory_pairs, routing_batches, len(qubits_to_teleport)
+                    )
+                ):
+                    qubit_factory_pairs, routing_batches = [], []
+                if qubit_factory_pairs and routing_batches:
+                    in_flight_t_nodes.update(qubit_idx_to_node[q] for q, _ in qubit_factory_pairs)
+                    in_flight_factories.update(f for _, f in qubit_factory_pairs)
+                    # Execute movement to factories
+                    local_time = execute_movement(
+                        routing_batches,
+                        execution_log,
+                        local_time,
+                        aod_earliest_available_time,
+                    )
+                    # find earliest available AOD for teleportation (including AOD 0)
+                    aod_idx, rus_start_time = pick_any_aod(local_time)
+                    local_time = execute_rus_teleportation(
+                        qubit_factory_pairs,
+                        rus_start_time,
+                        execution_log,
+                        aod_idx,
+                        logical_se_scheduler=logical_se_scheduler,
+                    )
+                    aod_earliest_available_time[aod_idx] = local_time
+                    logger.debug(
+                        f"RUS teleportation executed, update AOD available time: {aod_earliest_available_time}"
+                    )
+                    # Schedule teleportation event
+                    heapq.heappush(
+                        events,
+                        (
+                            local_time,
+                            next(event_counter),
+                            {
+                                "type": "rus_teleportation",
+                                "qubit_factory_pairs": qubit_factory_pairs,
+                                "qubit_idx_to_node": qubit_idx_to_node,
+                                "routing_batches": routing_batches,
+                                "aod_id": aod_idx,
+                            },
+                        ),
+                    )
 
         for event in same_time_events["rus_teleportation"]:
             local_time = current_time
@@ -758,6 +884,10 @@ def t_cultivation_execution(
                 factory_pool,
                 trivial_return=trivial_return,
                 decompose_move=decompose_move,
+                n_aods=n_aods,
+                # T states are interchangeable, so the forward matching already
+                # fixes the best return spots; only the batching is redone.
+                return_assignment="keep",
             )
 
             local_time = execute_movement(
@@ -789,6 +919,7 @@ def t_cultivation_execution(
                         logical_se_scheduler.reset([qubit], local_time + tcfg.SE_TIME)
                     insert_s = True
                 ready_t.remove(qubit_idx_to_node[qubit])
+                in_flight_t_nodes.discard(qubit_idx_to_node[qubit])
                 node = qubit_idx_to_node[qubit]
                 mark_node_completed(node)
             if insert_s:
@@ -818,6 +949,7 @@ def t_cultivation_execution(
 
         for event in same_time_events["rus_completion"]:
             factory_pool.free_factories(event["factory_list"])
+            in_flight_factories.difference_update(event["factory_list"])
             logger.debug("Freed factories after RUS: %s", event["factory_list"])
 
             maybe_enqueue_rus_start(current_time)
@@ -830,6 +962,22 @@ def t_cultivation_execution(
             mark_node_completed(node)
             schedule_ready_clifford_operations(current_time)
             maybe_enqueue_rus_start(current_time)
+
+        if static_schedule and len(completed_nodes) < len(expanded_circuit):
+            # Fixed policy: an idle factory restarts whenever its qubit still
+            # needs T states (the dynamic policy restarts on demand instead).
+            schedule_t_preparation(current_time)
+        if rematerialize and len(completed_nodes) < len(expanded_circuit):
+            # Failed factories cultivate again while ready states are held.
+            if should_schedule_t_preparation_for_remaining_demand():
+                schedule_t_preparation(current_time)
+            # Nothing more will arrive on its own: release the held states.
+            if (
+                not cultivation_in_progress()
+                and not in_flight_factories
+                and any(n not in in_flight_t_nodes for n in ready_t)
+            ):
+                maybe_enqueue_rus_start(current_time)
 
         if logical_se_scheduler is not None:
             logical_se_scheduler.force_due(current_time, None, execution_log)
