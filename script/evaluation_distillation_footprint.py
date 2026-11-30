@@ -118,7 +118,7 @@ def _run_case(task) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--trials", type=int, default=100)
+    parser.add_argument("--trials", type=int, default=200)
     parser.add_argument("--workload", type=int, default=12, help="output T states")
     parser.add_argument("--footprints", type=int, nargs="+", default=[20, 25, 30, 32, 40])
     parser.add_argument("--max-factories", type=int, default=3)

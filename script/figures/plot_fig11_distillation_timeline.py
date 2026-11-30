@@ -168,8 +168,8 @@ def legend_handles(used: set[str]) -> list:
 
 #: Panels of the stacked figure: (panel title, label in ``SETTINGS``).
 STACK = [
-    ("FT-Weave", "FT-Weave"),
-    ("FT-Weave + SE merging", "+ SE merging"),
+    ("FT-Weave basic", "FT-Weave"),
+    ("FT-Weave basic + SE merging", "+ SE merging"),
     ("Asynchronous factories", "+ Async factories"),
 ]
 STACK_FONT = {"family": "serif", "serif": ["Times New Roman", "Times", "DejaVu Serif"]}

@@ -189,6 +189,8 @@ if __name__ == "__main__":
     from src.routing_aware_matching import set_teleport_assignment
 
     set_teleport_assignment("distance")
+    # ... and with the threshold rule of resource rematerialization.
+    _update_star_config(REMATERIALIZATION_RULE="threshold")
     _update_star_config(
         TMR_SUCCESS_RATE_OVERRIDE=(
             args.tmr_success_rate if args.tmr_success_rate >= 0 else None

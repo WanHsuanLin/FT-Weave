@@ -6,6 +6,7 @@ from src.star.config import (
     TMR_PREPARATION_TIME,
 )
 
+from src.star import config as star_cfg
 from ...ds import FactoryPool, QubitAngleTracker
 from src.ds import move_duration
 from src.execution_log import insert_s_gate, LogicalSEScheduler
@@ -124,6 +125,24 @@ def check_teleportation_worthiness(
         aod_idx = aod_earliest_available_time.index(min(aod_earliest_available_time))
         aod_earliest_available_time[aod_idx] += movement_time
     total_movement_time = max(aod_earliest_available_time) * 2
+    if star_cfg.REMATERIALIZATION_RULE == "delay" and not parital_skip:
+        # Decline the round when it delays the waiting qubits by more than
+        # declining delays the qubits it serves. A declined round must gain a
+        # resource state before the next one may be declined, so the number of
+        # consecutive declined rounds is bounded by the number of qubits.
+        n_served = len(qubit_factory_pairs)
+        last_declined = getattr(factory_pool, "declined_teleport_size", 0)
+        decline = (
+            n_tmr_next_run > 0
+            and factory_pool is not None
+            and len(factory_pool.get_idle_factories()) > 0
+            and n_served > last_declined
+            and n_tmr_next_run * (total_movement_time + CNOT_TIME)
+            > star_cfg.REMATERIALIZATION_DELAY_WEIGHT * n_served * TMR_PREPARATION_TIME
+        )
+        if factory_pool is not None:
+            factory_pool.declined_teleport_size = n_served if decline else 0
+        return [] if decline else new_routing_batches
     # input()
     if (
         total_movement_time + CNOT_TIME > TMR_PREPARATION_TIME

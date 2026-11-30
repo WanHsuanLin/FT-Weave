@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from src.star import config as star_cfg
 from src.star.config import PRECISION
 from src.star.simulation import calculate_success_rate
 
@@ -73,7 +74,9 @@ def build_coverage_terms(
 
     for qubit_id in qubit_ids:
         tracker = qubit_trackers[qubit_id]
-        level_demand = 1.0
+        level_demand = (
+            star_cfg.PENDING_QUBIT_DEMAND_WEIGHT if tracker.waiting_for_rus else 1.0
+        )
         levels = allocation_level_range if include_lookahead else range(0, 1)
 
         for level in levels:

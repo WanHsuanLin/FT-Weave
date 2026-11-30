@@ -95,6 +95,7 @@ _RUNTIME_PROFILE_T_COMPONENTS: list[tuple[str, str, str]] = [
     ("stage1_mean", "Check Stage", "#F5B318BD"),
     ("stage2_mean", "Escape Stage", "#B1BC1B"),
     ("rus_mean", "CNOT", "#54A24B"),
+    ("clifford_mean", "Clifford", "#B279A2"),
 ]
 _RUNTIME_PROFILE_STAR_COMPONENTS: list[tuple[str, str, str]] = [
     *_RUNTIME_PROFILE_MOVE_COMPONENTS,
@@ -102,17 +103,24 @@ _RUNTIME_PROFILE_STAR_COMPONENTS: list[tuple[str, str, str]] = [
     ("rus_mean", "CNOT", "#54A24B"),
 ]
 
+# The cultivation panel stacks the exclusive times of a rotation layer: every
+# instant is counted once, for the first activity in progress in the order
+# check stage, escape stage, forward move, return move, CNOT, Clifford gate
+# (``_T_PROFILE_PRIORITY`` in ``src/t_cultivation/general_circuit_t.py``), so
+# the stack sums to the execution time of figure 8.
 _T_PROFILING_REQUIRED_COLS: tuple[str, ...] = (
     "total_time",
-    "movement_time",
-    "return_movement_time",
-    "stage1_time",
-    "stage2_time",
-    "RUS_round",
+    "exclusive_movement_time",
+    "exclusive_return_movement_time",
+    "exclusive_stage1_time",
+    "exclusive_stage2_time",
+    "exclusive_cnot_time",
+    "exclusive_clifford_time",
+    "exclusive_other_time",
 )
 
-_RUNTIME_PROFILE_STACK_RTOL: float = 2.0
-_RUNTIME_PROFILE_STACK_ATOL: float = 2.0
+_RUNTIME_PROFILE_STACK_RTOL: float = 0.01
+_RUNTIME_PROFILE_STACK_ATOL: float = 1.0
 # Ideal per-leg movement time: half of measured CNOT circuit time per leg.
 _MOVEMENT_OPTIMAL_CNOT_LEG_FRACTION: float = 0.5
 
@@ -198,6 +206,13 @@ def aggregate_full_trotter(df: pd.DataFrame) -> pd.DataFrame:
         "TMR_round",
         "RUS_round",
         "n_cnot",
+        "exclusive_movement_time",
+        "exclusive_return_movement_time",
+        "exclusive_stage1_time",
+        "exclusive_stage2_time",
+        "exclusive_cnot_time",
+        "exclusive_clifford_time",
+        "exclusive_other_time",
     ]
     value_cols_avg = ["max_rus_per_qubit", "avg_rus_per_qubit"]
     agg_spec = {col: "sum" for col in value_cols_sum if col in work.columns}
@@ -238,6 +253,13 @@ def _coerce_result_cols_numeric(df: pd.DataFrame) -> pd.DataFrame:
         "TMR_round",
         "RUS_round",
         "n_cnot",
+        "exclusive_movement_time",
+        "exclusive_return_movement_time",
+        "exclusive_stage1_time",
+        "exclusive_stage2_time",
+        "exclusive_cnot_time",
+        "exclusive_clifford_time",
+        "exclusive_other_time",
         "max_rus_per_qubit",
         "avg_rus_per_qubit",
     ]
@@ -412,7 +434,7 @@ def _validate_t_profiling_workframe(
         )
 
     work = work.fillna(0.0)
-    if (work["stage1_time"] + work["stage2_time"] <= 0.0).all():
+    if (work["exclusive_stage1_time"] + work["exclusive_stage2_time"] <= 0.0).all():
         raise ValueError(
             "T-cultivation profiling CSV has no stage-1/stage-2 time recorded"
             f"{suffix}. "
@@ -576,20 +598,19 @@ def _aggregate_t_runtime_profile_by_qubits(
             f"{f' ({context})' if context else ''}."
         )
     work = _validate_t_profiling_workframe(df, context=context)
-    work["forward_move"] = pd.to_numeric(
-        work.get("movement_time"), errors="coerce"
-    ).fillna(0.0)
-    work["return_move"] = pd.to_numeric(
-        work.get("return_movement_time"), errors="coerce"
-    ).fillna(0.0)
+    # Time with no listed activity in progress (idle syndrome extraction only)
+    # is drawn with the Clifford gates; it is zero in the evaluated runs.
+    work["clifford_and_other"] = work["exclusive_clifford_time"] + work["exclusive_other_time"]
     grouped = (
         work.groupby("n_qubits", as_index=False)
         .agg(
-            forward_move_mean=("forward_move", "mean"),
-            return_move_mean=("return_move", "mean"),
-            stage1_mean=("stage1_time", "mean"),
-            stage2_mean=("stage2_time", "mean"),
-            rus_mean=("RUS_round", "mean"),
+            forward_move_mean=("exclusive_movement_time", "mean"),
+            return_move_mean=("exclusive_return_movement_time", "mean"),
+            stage1_mean=("exclusive_stage1_time", "mean"),
+            stage2_mean=("exclusive_stage2_time", "mean"),
+            rus_mean=("exclusive_cnot_time", "mean"),
+            clifford_mean=("clifford_and_other", "mean"),
+            other_mean=("exclusive_other_time", "mean"),
             total_mean=("total_time", "mean"),
         )
         .sort_values("n_qubits")

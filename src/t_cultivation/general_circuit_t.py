@@ -14,6 +14,7 @@ from src.t_cultivation.util import expand_multi_target_layers
 from src.util import (
     analyze_execution_log,
     clifford_circuit_time_from_execution_log,
+    exclusive_operation_times,
     execution_log_wall_time,
 )
 
@@ -53,6 +54,8 @@ def build_t_exec_kwargs(
         exec_kwargs["static_schedule"] = True
     if config.get("rematerialize"):
         exec_kwargs["rematerialize"] = True
+    if "prepare_after_decision" in config:
+        exec_kwargs["prepare_after_decision"] = bool(config["prepare_after_decision"])
     if "num_subfactories" in config:
         exec_kwargs["num_subfactories"] = config["num_subfactories"]
     if "synchronize_factory_execution" in config:
@@ -91,6 +94,18 @@ def _clifford_layer_time_before_rz(
     return clifford_time
 
 
+# Activities of a rotation layer for the runtime profile (figure 9), in the
+# order in which an instant with several of them in progress is attributed.
+_T_PROFILE_PRIORITY: list[tuple[str, frozenset]] = [
+    ("stage1", frozenset({"SE_stage_1"})),
+    ("stage2", frozenset({"SE_stage_2"})),
+    ("movement", frozenset({"move"})),
+    ("return_movement", frozenset({"return_move"})),
+    ("cnot", frozenset({"CNOT"})),
+    ("clifford", frozenset({"H", "S"})),
+]
+
+
 def _build_t_profiling_row(
     *,
     n_qubits: int,
@@ -109,6 +124,7 @@ def _build_t_profiling_row(
     def _op_circuit_time(name: str) -> float:
         return float(ops.get(name, {}).get("circuit_time", 0.0))
 
+    exclusive = exclusive_operation_times(execution_log, _T_PROFILE_PRIORITY)
     qubit_cnot_counts = profiling_result.get("qubit_cnot_counts") or []
     n_cnot = int(sum(qubit_cnot_counts))
     max_rus = max(qubit_cnot_counts) if qubit_cnot_counts else 0
@@ -137,6 +153,10 @@ def _build_t_profiling_row(
         "stage2_time": _op_circuit_time("SE_stage_2"),
         "clifford_time": clifford_layer_time
         + clifford_circuit_time_from_execution_log(execution_log),
+        # The same activities without double counting (they sum to total_time):
+        # an instant is attributed to the first activity in progress in the
+        # order of _T_PROFILE_PRIORITY, or to "other".
+        **{f"exclusive_{name}_time": value for name, value in exclusive.items()},
         "TMR_round": _op_circuit_time("Rz"),
         "RUS_round": _op_circuit_time("CNOT"),
         "n_cnot": n_cnot,

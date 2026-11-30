@@ -4,6 +4,7 @@ import numpy as np
 
 # logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
+from src.star import control_events
 from .simulation import (
     simulate_TMR_preparation,
     simulate_RUS_injection,
@@ -106,6 +107,7 @@ def _run_tmr_round(
         execution_log,
         [f.id for f in factory_list] if static_owner is not None else None,
     )
+    control_events.record("communication")
     if feedback_latency:
         # Everything scheduled next (teleportation dispatch, or restarting the
         # failed factories) depends on the preparation outcomes.
@@ -131,6 +133,7 @@ def _execute_rus_until_blocked(
     static_owner: dict[int, int] | None = None,
     feedback_latency: float | None = None,
     static_routing: bool = False,
+    teleport_solve_latency: float = 0.0,
 ) -> tuple[float, list[dict]]:
     """Run RUS rounds until no routable factory-qubit pairs remain."""
     # With ALIGN_CNOT_SE the CNOT is a bare gate and the SE round of its
@@ -155,6 +158,11 @@ def _execute_rus_until_blocked(
             return circuit_moment, execution_log
 
         circuit_moment = max(circuit_moment, post_se_end)
+        # The forward move is issued once the real-time compiler has solved
+        # the teleportation assignment and routing of this round.
+        if not static_routing:
+            control_events.record("teleport_solve")
+        circuit_moment += teleport_solve_latency
         circuit_moment = execute_movement(
             routing_batches,
             execution_log,
@@ -170,6 +178,7 @@ def _execute_rus_until_blocked(
             bare_gate=align,
         )
         rus_simulation = simulate_RUS_injection(qubit_factory_pairs, factory_pool, rng)
+        control_events.record("communication")
         execution_log = write_rus_result_log(
             qubit_factory_pairs, rus_simulation, circuit_moment, execution_log
         )
@@ -282,6 +291,7 @@ def factory_angle_execution(
     allocation_level_range: range | None = None,
     static_factory_allocation: bool = False,
     feedback_latency: float | None = None,
+    teleport_solve_latency: float = 0.0,
     static_schedule: bool = False,    logical_se_last_active: dict[int, float] | None = None,
     prepare_ahead: float = 0.0,
 ):
@@ -312,6 +322,10 @@ def factory_angle_execution(
             (``rus.rus_teleportaion.row_by_row_routing``). Implies the
             restrictions of ``static_factory_allocation`` and requires
             ``trivial_return=True``.
+        teleport_solve_latency: time, in QEC cycles, the real-time compiler needs
+            to solve one teleportation round (assignment, forward routing,
+            rematerialization, AOD scheduling); it delays the forward move of
+            every round. Not applied to the static schedule.
         feedback_latency: classical feedback latency in QEC cycles, or ``None``
             / ``0`` to disable (instantaneous feedback, the default). It is the
             time from the end of a measured operation (TMR post-selection or a
@@ -493,6 +507,8 @@ def factory_angle_execution(
             static_owner=static_owner,
             feedback_latency=feedback_latency,
             static_routing=static_schedule,
+            # A static schedule solves nothing at runtime.
+            teleport_solve_latency=0.0 if static_schedule else teleport_solve_latency,
         )
 
         if static_owner is not None:

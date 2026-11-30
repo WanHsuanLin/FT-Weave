@@ -12,7 +12,8 @@ Machine model
 * **Resource patches** generate noisy T states in global rounds: ``TMR_P`` SE
   rounds, the injection, ``TMR_Q`` SE rounds, then post-selection. A failed T
   teleportation is corrected by a transversal S on the lane patch, a bare gate
-  that needs no resource state. (With ``star.config.S_CORRECTION_VIA_RESOURCE``
+  that needs no resource state and is followed by an SE round of its own, so a
+  correction costs one more QEC cycle. (With ``star.config.S_CORRECTION_VIA_RESOURCE``
   the S is instead a second resource state, prepared and teleported.) Their instructions are
   dynamic. Allocation, teleportation matching and routing are the STAR backend
   (``schedule_tmr_round``, ``rus_teleportation``, ``rus_post_teleportation``).
@@ -911,13 +912,13 @@ def simulate_factories(
             update_qubit_state_per_teleportation(
                 pairs, outcomes, trackers, pool_log, gate, aod_id=0
             )
-            for event in pool_log[logged:]:
-                if event["operation"] == "S":
-                    # Transversal S correction: a bare gate on the lane patch,
-                    # covered by the SE round the teleportation already owes.
-                    event["end_time"] = event["start_time"]
-                    event["aod_assignment"] = None
-                    event["targets"] = [block_at_site[int(q)] for q in event["targets"]]
+            s_events = [e for e in pool_log[logged:] if e["operation"] == "S"]
+            for event in s_events:
+                # Transversal S correction: a bare gate on the lane patch,
+                # applied after the SE round of the teleportation and followed
+                # by an SE round of its own (one more QEC cycle, below).
+                event["aod_assignment"] = None
+                event["targets"] = [block_at_site[int(q)] for q in event["targets"]]
             back_at = pool_moves(back, gate, "return_move")
             pool.free_factories([patch for _, patch in pairs])
             absorb()
@@ -926,6 +927,14 @@ def simulate_factories(
             time = static_round(pool_log, back_at, blocks, own)
             for site, _ in pairs:
                 site_free[site] = time
+            corrected = {block for event in s_events for block in event["targets"]}
+            if corrected:
+                for event in s_events:
+                    event["start_time"] = event["end_time"] = time
+                done = static_round(pool_log, time, sorted(corrected), own)
+                for site, _ in pairs:
+                    if block_at_site[site] in corrected:
+                        site_free[site] = done
 
     def finish_t_layers() -> bool:
         """Lanes whose rotations are done leave their T layer."""
@@ -1147,8 +1156,10 @@ def theoretical_bound(
       the protocol) and ``M`` are teleported; ``N = D + M``.
     * **Circuit.** With every state ready on time, each CNOT layer and each
       teleported T layer takes its SE round and the readout takes
-      ``MEASURE_TIME``: ``C`` cycles. A direct-injection layer takes no time
-      of its own.
+      ``MEASURE_TIME``. A teleported T layer of ``k`` rotations takes a second
+      SE round when at least one rotation needs the S correction, that is,
+      with probability ``1 - p_tel ** k``; ``C`` is the expected total. A
+      direct-injection layer takes no time of its own and needs no correction.
     * **Generation.** The ``R`` resource patches prepare all the time. The
       ``D`` lane patches of a factory can prepare too, but only in the window
       ``w`` before their circuit starts, and each of them is worth at most one
@@ -1164,10 +1175,8 @@ def theoretical_bound(
 
     Without direct injection (``D = 0``) this is ``max(C, n N c / R)``.
 
-    With ``s_correction_via_resource`` a failed teleportation consumes one
-    more state (``1 + (1 - p_tel)`` states per teleported rotation) and a
-    teleported T layer takes a second SE round whenever any of its rotations
-    needs that S state.
+    With ``s_correction_via_resource`` a failed teleportation also consumes
+    one more state (``1 + (1 - p_tel)`` states per teleported rotation).
 
     The space-time cost per output is ``footprint * T / n``.
     """
@@ -1184,7 +1193,7 @@ def theoretical_bound(
                 direct += len(layer.blocks)
                 continue
             teleported += len(layer.blocks) * states
-            rounds = 2 - p_tel ** len(layer.blocks) if s_correction_via_resource else 1
+            rounds = 2 - p_tel ** len(layer.blocks)
             circuit += star_cfg.SE_TIME * rounds
         else:
             circuit += MEASURE_TIME

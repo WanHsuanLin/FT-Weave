@@ -14,7 +14,7 @@ CSVs in the order of the sequential sweep. Each compile is seeded by
 ``raw_fidelity_results.csv`` (the deterministic physical baseline) is left
 untouched.
 
-    uv run script/revision/run_official_sweeps_parallel.py --trials 30
+    uv run script/evaluation_fidelity_parallel.py --trials 30
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor
 
-_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
@@ -178,7 +178,7 @@ def main() -> None:
         star_jobs = []
     jobs = star_jobs + t_jobs
     # Largest problems first so the pool stays balanced.
-    order = sorted(range(len(jobs)), key=lambda i: -jobs[i][1][-3][0])
+    order = sorted(range(len(jobs)), key=lambda i: -jobs[i][1][-2][0])
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         futures = [pool.submit(_run, jobs[i]) for i in order]

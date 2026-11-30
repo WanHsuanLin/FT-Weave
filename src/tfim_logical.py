@@ -191,6 +191,7 @@ def generate_one_layer_2d_tfim_circuit_cz(
     order=1,
     disorder: float = 0.0,
     disorder_rng=None,
+    angle_range: tuple[float, float] | None = None,
 ):
     """
     2D TFIM circuit using CZ-native interactions.
@@ -213,7 +214,14 @@ def generate_one_layer_2d_tfim_circuit_cz(
             gets J_ij = J * (1 + u_ij) and every site h_i = h * (1 + u_i),
             u ~ Uniform(-W, W), so all rotation angles are distinct while the
             circuit structure and the mean angle are unchanged. Logical only.
-        disorder_rng: numpy Generator for the coefficients (required if W > 0).
+        disorder_rng: numpy Generator for the coefficients (required if W > 0
+            or ``angle_range`` is given).
+        angle_range: ``(lo, hi)``. Every Rz rotation angle is drawn uniformly
+            from this range instead of following from J, h and dt: one angle
+            per bond and one per site (shared by both half X layers of the
+            second-order step). This corresponds to couplings
+            ``J_ij = theta_ij / (2 dt)`` and fields ``h_i = theta_i / dt``
+            (second order). Logical only; excludes ``disorder``.
     """
 
     qc: list[dict] = []
@@ -258,7 +266,26 @@ def generate_one_layer_2d_tfim_circuit_cz(
         "ve": theta_zz,
         "vo": theta_zz,
     }
-    if disorder > 0:
+    if angle_range is not None:
+        if disorder > 0:
+            raise ValueError("give either disorder or angle_range")
+        if disorder_rng is None:
+            raise ValueError("angle_range requires disorder_rng")
+        lo, hi = angle_range
+
+        def _half_angles(n):
+            # The Rz angle is twice the value passed to the layer builders.
+            return disorder_rng.uniform(lo, hi, size=n) / 2
+
+        theta_x_half = _half_angles(n_qubits)
+        theta_x = 2 * theta_x_half
+        zz_thetas = {
+            "he": _half_angles(len(horizontal_even)),
+            "ho": _half_angles(len(horizontal_odd)),
+            "ve": _half_angles(len(vertical_even)),
+            "vo": _half_angles(len(vertical_odd)),
+        }
+    elif disorder > 0:
         if disorder_rng is None:
             raise ValueError("disorder > 0 requires disorder_rng")
 

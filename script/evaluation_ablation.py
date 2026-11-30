@@ -8,7 +8,7 @@ Per trial the RNG is ``numpy.random.default_rng(42 + trial)`` and the compile
 call is identical to ``script/evaluation_fidelity_{star,t_cultivation}.py``,
 so the figure-8 configurations reproduce the d = 9 rows of the official CSVs.
 
-Outputs (``output/evaluation/``):
+Outputs (``output/evaluation/ablation/``):
 
 ``raw_per_trial_qec_cycles.csv``
     One row per (architecture, configuration, n_qubits, n_aods, trial).
@@ -33,7 +33,7 @@ _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-OUT_DIR = "output/evaluation"
+OUT_DIR = "output/evaluation/ablation"
 CODE_DISTANCE = 9
 QUBIT_LAYOUTS = [(4, 4), (6, 6), (8, 8), (10, 10)]
 N_AODS = [1, 2, 3, 5]
@@ -96,7 +96,7 @@ def star_configs() -> list[tuple]:
         cfgs.append((placement, False, True, 0, False, False, "matching", "dynamic_uniform"))
     # Real-time strategies of figure 8 with the distance-only teleportation
     # matching (``set_teleport_assignment("distance")``) instead of the default
-    # routing-aware one.
+    # routing-aware one (quadratic-penalty matching followed by the refinement).
     for s in STAR_FIG8:
         cfgs.append((*s, "matching", "dynamic_distance_matching"))
     for s in STAR_FIG8:
@@ -107,6 +107,11 @@ def star_configs() -> list[tuple]:
         c = (placement, False, True, 0, False, False, "matching", "dynamic_distance_matching")
         if c not in cfgs:
             cfgs.append(c)
+        # The same with the quadratic-penalty matching cost but no refinement
+        # (``set_teleport_assignment("quadratic")``), for the ablation table.
+        cfgs.append(
+            (placement, False, True, 0, False, False, "matching", "dynamic_quadratic_matching")
+        )
     return cfgs
 
 
@@ -139,6 +144,8 @@ def t_configs() -> list[tuple]:
         c = (placement, True, False, False, "distance_matching")
         if c not in cfgs:
             cfgs.append(c)
+        # Quadratic-penalty matching cost without the refinement.
+        cfgs.append((placement, True, False, False, "quadratic_matching"))
     # Resource rematerialization (``rematerialize``) on every dynamic setting.
     cfgs += [(*s, "rematerialize") for s in cfgs if len(s) == 4]
     return cfgs
@@ -161,7 +168,10 @@ def _run_star(task):
     from src.routing_aware_matching import set_teleport_assignment
 
     set_teleport_assignment(
-        "distance" if allocation == "dynamic_distance_matching" else "routing_aware"
+        {
+            "dynamic_distance_matching": "distance",
+            "dynamic_quadratic_matching": "quadratic",
+        }.get(allocation, "refined")
     )
     update_config(
         LOGICAL_SE_INTERVAL=LOGICAL_SE_INTERVAL,
@@ -233,7 +243,9 @@ def _run_t(task):
     from src.routing_aware_matching import set_teleport_assignment
 
     variant = cfg[4] if len(cfg) > 4 else ""
-    set_teleport_assignment("distance" if variant == "distance_matching" else "routing_aware")
+    set_teleport_assignment(
+        {"distance_matching": "distance", "quadratic_matching": "quadratic"}.get(variant, "refined")
+    )
     if variant == "static_schedule":
         config["static_schedule"] = True
     elif variant == "rematerialize":

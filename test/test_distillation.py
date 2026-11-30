@@ -267,7 +267,7 @@ def test_every_setting(distillation_model, options, n_factories, layout):
                 assert after["start_time"] >= before["end_time"] - 1e-9
             assert own[-1]["end_time"] == pytest.approx(profile["lane_times"][lane][0])
         # One T teleportation per rotation; a failed one costs a transversal
-        # S, a bare gate, never a second resource state.
+        # S, never a second resource state.
         # (The five rotations of the opening layer are direct injections.)
         n_rotations = 10 * n_factories
         assert profile["n_teleportations"] == n_rotations
@@ -275,9 +275,17 @@ def test_every_setting(distillation_model, options, n_factories, layout):
         assert profile["n_s_corrections"] <= n_rotations
         assert profile["n_t_preparations"] >= n_rotations
         assert profile["footprint"] == 10 * n_factories
-        for event in _events(layers):
+        # The S follows the SE round of the teleportation and is followed by
+        # an SE round of its own: a correction costs one more QEC cycle.
+        events = list(_events(layers))
+        rounds = [e for e in events if e["operation"] == "SE_q"]
+        for event in events:
             if event["operation"] == "S":
                 assert event["end_time"] == event["start_time"]
+                for block in event["targets"]:
+                    own_rounds = [r for r in rounds if block in r["targets"]]
+                    assert any(abs(r["end_time"] - event["start_time"]) < 1e-9 for r in own_rounds)
+                    assert any(r["start_time"] >= event["start_time"] - 1e-9 for r in own_rounds)
 
 
 def test_s_resource_option_still_runs(s_as_resource):
@@ -417,18 +425,22 @@ def test_theoretical_bound():
     # rotations of the opening layer are direct injections.
     assert bound["patch_cycles_of_generation_per_output"] == pytest.approx(180)
     assert bound["n_direct_rotations"] == 5
-    # 10 CNOT layers + 2 teleported T layers + readout, one cycle each.
-    assert bound["circuit_limit"] == pytest.approx(13)
+    # 10 CNOT layers + 2 teleported T layers + readout, one cycle each, and a
+    # second cycle per teleported layer when any of its five rotations needs
+    # the S correction (probability 1 - 0.5 ** 5).
+    circuit = 10 + 2 * (2 - 0.5**5) + 1
+    assert bound["circuit_limit"] == pytest.approx(circuit)
     # The five lane patches prepare for w cycles, the five resource patches
-    # all the time: 5 (w + 13) + 5 w = 180, so w = 11.5.
-    assert bound["lane_preparation_window"] == pytest.approx(11.5)
-    assert bound["cycles_per_attempt"] == pytest.approx(24.5)
-    assert bound["spacetime_per_output"] == pytest.approx(10 * 24.5)
+    # all the time: 5 (w + C) + 5 w = 180.
+    window = (180 - 5 * circuit) / 10
+    assert bound["lane_preparation_window"] == pytest.approx(window)
+    assert bound["cycles_per_attempt"] == pytest.approx(window + circuit)
+    assert bound["spacetime_per_output"] == pytest.approx(10 * (window + circuit))
     # Plenty of resource patches: the circuit is the limit.
     rich = theoretical_bound(
         protocol, 1, 25, preparation_success=0.5, teleportation_success=0.5
     )
-    assert rich["cycles_per_attempt"] == pytest.approx(13)
+    assert rich["cycles_per_attempt"] == pytest.approx(circuit)
     assert rich["regime"] == "circuit"
     # Few resource patches: the lanes supply all five direct states (a window
     # of one state, 12 cycles) and the pool the ten teleported ones.

@@ -4,7 +4,7 @@ from .rus_assignment import (
     assign_teleportation_with_sharing,
 )
 from src.ds import FactoryPool, FactoryState, QubitAngleTracker, move_duration
-from src.routing_aware_matching import candidate_methods, pick_routed_candidate
+from src.routing_aware_matching import get_teleport_assignment
 
 from ..tmr.util import (
     build_angle_factory_index_from_tmr_results,
@@ -80,23 +80,19 @@ def rus_teleportation(
         # Build angle factory index and schedule RUS teleportation
         angle_factory_index = build_angle_factory_index_from_tmr_results(factory_pool)
 
-        # Real-time matching: build the candidate matchings, route each, and
-        # keep the one whose forward moves need the least AOD time.
-        candidates = []
-        for method in candidate_methods():
-            pairs = assign_teleportation_with_sharing(
-                qubit_trackers,
-                factory_pool,
-                logic_qubit_locations,
-                angle_factory_index,
-                method=method,
-            )
-            if pairs:
-                candidates.append(
-                    (pairs, two_layer_routing(factory_pool, logic_qubit_locations, pairs))
-                )
-        qubit_factory_pairs, routing_batches = pick_routed_candidate(
-            candidates, n_aods
+        # Real-time matching (minimum-weight matching, then the routing-aware
+        # refinement), routed once.
+        qubit_factory_pairs = assign_teleportation_with_sharing(
+            qubit_trackers,
+            factory_pool,
+            logic_qubit_locations,
+            angle_factory_index,
+            method=get_teleport_assignment(),
+        )
+        routing_batches = (
+            two_layer_routing(factory_pool, logic_qubit_locations, qubit_factory_pairs)
+            if qubit_factory_pairs
+            else []
         )
     if not qubit_factory_pairs:
         return [], []

@@ -1,21 +1,22 @@
 """Summarize the C++ kernel timings produced by ``cpp/ftweave_bench``.
 
-Reads ``output/evaluation/runtime_bench/per_call_timing.csv`` (one row per
-recorded kernel call) and writes, next to it:
+Reads ``output/evaluation/runtime/per_call_timing.csv`` (one row per recorded
+kernel call) and writes, next to it, ``decision_runtime_summary.csv``: per
+(policy, decision kind, component, n_qubits) the number of decisions and the
+C++ mean, standard deviation, median, 99th percentile and maximum in
+microseconds, per *controller decision*, i.e. for everything executed between
+two controller<->hardware interactions. Component ``total`` is the whole
+decision; the other components split it (a decision that does not run a
+component counts as zero for it). The per-kernel statistics are printed.
 
-``kernel_runtime_summary.csv``
-    Per (architecture, kernel, n_qubits): number of calls, C++ median / p99 / max, and the
-    Python-prototype median, all in microseconds.
-``decision_runtime_summary.csv``
-    Per (policy, decision kind, n_qubits): the same statistics for the *sum* of
-    all kernels executed in one controller decision, i.e. between two
-    controller<->hardware interactions.
-``runtime_scaling.pdf``
-    Median (line) and maximum (marker) latency against problem size.
+Each call is timed as the median of seven repeated executions (``measure`` in
+``cpp/bench.cpp``), so the maximum over calls is the slowest *input*, not an
+operating-system outlier.
 
-Run from the repository root::
+Run from the repository root (``--dir output/evaluation/runtime/async`` for the
+asynchronous traces of the control-latency study)::
 
-    uv run script/revision/runtime_bench/summarize_runtime.py
+    uv run script/evaluation_runtime_summary.py
 """
 
 from __future__ import annotations
@@ -23,19 +24,16 @@ from __future__ import annotations
 import argparse
 import os
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import pandas as pd
 
-OUT_DIR = "output/evaluation/runtime_bench"
+OUT_DIR = "output/evaluation/runtime"
 # (architecture, kernel). Forward/return routing and AOD scheduling are shared
 # code, but are reported per architecture because the workloads differ.
 KERNELS = [
     (("star", "angle_collection"), "STAR: angle collection (Alg. 3)"),
     (("star", "angle_assignment"), "STAR: angle assignment (Alg. 4)"),
     (("star", "teleport_assignment"), "STAR: teleportation assignment (Alg. 4)"),
+    (("star", "teleport_matching"), "STAR: of which matching"),
     (("star", "forward_routing"), "STAR: forward routing (Alg. 5)"),
     (("star", "rematerialization"), "STAR: rematerialization (Alg. 7)"),
     (("star", "movement_scheduling"), "STAR: AOD scheduling, forward"),
@@ -45,24 +43,45 @@ KERNELS = [
     (("star", "reassign"), "STAR: factory reassignment"),
     (("tcult", "cult_redistribution"), "Cultivation: check-stage redistribution"),
     (("tcult", "cult_teleport_assignment"), "Cultivation: teleportation assignment (Alg. 4)"),
+    (("tcult", "cult_teleport_matching"), "Cultivation: of which matching"),
     (("tcult", "forward_routing"), "Cultivation: forward routing (Alg. 5)"),
+    (("tcult", "cult_rematerialization"), "Cultivation: rematerialization (Alg. 7)"),
     (("tcult", "movement_scheduling"), "Cultivation: AOD scheduling, forward"),
     (("tcult", "return_routing"), "Cultivation: return routing (Alg. 6)"),
     (("tcult", "return_scheduling"), "Cultivation: AOD scheduling, return"),
 ]
-# "Forward" is everything needed before the teleportation move can be issued
-# (assignment, forward routing, rematerialization, AOD scheduling) and sits on
-# the critical path. "Return" (return routing and its AOD scheduling) is only
-# needed once the teleportation gate has finished, so it overlaps with the gate.
+# Kernel -> component of its decision. The teleportation assignment is split
+# into the matching and the refinement with the separately timed matching
+# (decision kind "info" in the per-call CSV).
+COMPONENT = {
+    "angle_collection": "angle_collection",
+    "angle_assignment": "angle_assignment",
+    "teleport_assignment": "assignment",
+    "cult_teleport_assignment": "assignment",
+    "forward_routing": "forward_routing",
+    "rematerialization": "rematerialization",
+    "cult_rematerialization": "rematerialization",
+    "movement_scheduling": "aod_scheduling",
+    "return_routing": "return_routing",
+    "return_selection": "return_routing",
+    "return_scheduling": "aod_scheduling",
+    "release": "release",
+    "reassign": "reassign",
+    "cult_redistribution": "redistribution",
+}
+MATCHING_INFO = {"teleport_matching", "cult_teleport_matching"}
+# "prepare": angle collection and angle assignment before a preparation round.
+# "teleport": everything needed before the forward teleportation move can be
+# issued (assignment, forward routing, rematerialization, AOD scheduling); the
+# only decision on the critical path. "return": return routing and its AOD
+# scheduling, needed only once the teleportation gate has finished. "update":
+# bookkeeping after the teleportation outcomes (release of resources whose
+# angle is no longer needed, re-pointing of unused resources).
 DECISIONS = [
-    ("sync", "prepare", "STAR sync: preparation dispatch"),
-    ("sync", "teleport", "STAR sync: teleportation, forward"),
-    ("sync", "return", "STAR sync: teleportation, return"),
-    ("sync", "update", "STAR sync: round update"),
-    ("async", "prepare", "STAR async: preparation dispatch"),
-    ("async", "teleport", "STAR async: teleportation, forward"),
-    ("async", "return", "STAR async: teleportation, return"),
-    ("async", "update", "STAR async: factory release"),
+    ("sync", "prepare", "STAR: preparation dispatch"),
+    ("sync", "teleport", "STAR: teleportation, forward"),
+    ("sync", "return", "STAR: teleportation, return"),
+    ("sync", "update", "STAR: outcome update"),
     ("tcult", "redistribute", "Cultivation: check-stage redistribution"),
     ("tcult", "teleport", "Cultivation: teleportation, forward"),
     ("tcult", "return", "Cultivation: teleportation, return"),
@@ -72,6 +91,8 @@ DECISIONS = [
 def _stats(us: pd.Series) -> dict:
     return {
         "calls": int(us.size),
+        "mean_us": us.mean(),
+        "std_us": us.std(ddof=0),
         "median_us": us.median(),
         "p99_us": us.quantile(0.99),
         "max_us": us.max(),
@@ -108,60 +129,55 @@ def main() -> int:
         rows.append({"arch": arch, "kernel": kernel, "n_qubits": n, **_stats(g["cpp_us"]),
                      "python_median_us": g["py_us"].median()})
     kernel_df = pd.DataFrame(rows)
-    kernel_df.to_csv(os.path.join(args.dir, "kernel_runtime_summary.csv"),
-                     index=False, float_format="%.3f")
 
-    # ---- per controller decision ------------------------------------------
-    per_decision = (
-        calls.groupby(["n_qubits", "policy", "run", "decision", "decision_kind"],
-                      as_index=False)[["cpp_us", "py_us"]].sum()
-    )
+    # ---- per controller decision, split into components ---------------------
+    info = calls[calls["decision_kind"] == "info"]
+    real = calls[calls["decision_kind"] != "info"].copy()
+    real["component"] = real["kernel"].map(COMPONENT)
+    if real["component"].isna().any():
+        raise SystemExit(f"unmapped kernels: {sorted(real[real.component.isna()].kernel.unique())}")
+    dkey = ["n_qubits", "policy", "run", "decision"]
+    kind = real.groupby(dkey)["decision_kind"].first()
+    comp = real.pivot_table(index=dkey, columns="component", values="cpp_us",
+                            aggfunc="sum", fill_value=0.0)
+    comp["total"] = comp.sum(axis=1)
+    matching = (info[info["kernel"].isin(MATCHING_INFO)].groupby(dkey)["cpp_us"].sum()
+                .reindex(comp.index, fill_value=0.0))
+    if "assignment" in comp:
+        # The matching is timed in a separate run of the same input; clip the
+        # difference at zero against timer noise.
+        comp["matching"] = matching.clip(upper=comp["assignment"])
+        comp["refinement"] = comp["assignment"] - comp["matching"]
+    comp["decision_kind"] = kind
+    py_total = real.groupby(dkey)["py_us"].sum()
     rows = []
-    for (policy, kind, n), g in per_decision.groupby(["policy", "decision_kind", "n_qubits"]):
-        rows.append({"policy": policy, "decision": kind, "n_qubits": n,
-                     **_stats(g["cpp_us"]), "python_median_us": g["py_us"].median()})
+    for (n, policy, kind_), g in comp.reset_index().groupby(["n_qubits", "policy", "decision_kind"]):
+        for component in [c for c in g.columns if c not in dkey + ["decision_kind"]]:
+            if g[component].max() == 0.0:
+                continue
+            row = {"policy": policy, "decision": kind_, "component": component, "n_qubits": n,
+                   **_stats(g[component])}
+            if component == "total":
+                row["python_median_us"] = py_total.loc[g.set_index(dkey).index].median()
+            rows.append(row)
     decision_df = pd.DataFrame(rows)
     decision_df.to_csv(os.path.join(args.dir, "decision_runtime_summary.csv"),
                        index=False, float_format="%.3f")
 
     kernel_df["key"] = list(zip(kernel_df["arch"], kernel_df["kernel"]))
-    decision_df["key"] = list(zip(decision_df["policy"], decision_df["decision"]))
+    total_df = decision_df[decision_df["component"] == "total"].copy()
+    total_df["key"] = list(zip(total_df["policy"], total_df["decision"]))
+    decision_df = total_df
     decision_rows = [((p, k), name) for p, k, name in DECISIONS]
-    for title, column in [("median", "median_us"), ("max", "max_us")]:
+    for title, column in [("mean", "mean_us"), ("max", "max_us")]:
         print(f"C++ {title} latency per kernel call [us], by number of logical qubits")
         print(_table(kernel_df, KERNELS, "Kernel", column), "\n")
-    for title, column in [("median", "median_us"), ("p99", "p99_us"), ("max", "max_us")]:
+    for title, column in [("mean", "mean_us"), ("std", "std_us"), ("max", "max_us")]:
         print(f"C++ {title} latency per controller decision [us]")
         print(_table(decision_df, decision_rows, "Decision", column), "\n")
     print("Python prototype median latency per controller decision [us]")
     print(_table(decision_df, decision_rows, "Decision", "python_median_us"), "\n")
 
-    # ---- figure ---------------------------------------------------------------
-    star_rows = [r for r in decision_rows if r[0][0] != "tcult"]
-    cult_rows = [r for r in decision_rows if r[0][0] == "tcult"]
-    fig, axes = plt.subplots(1, 3, figsize=(16, 4.4), sharey=True)
-    for ax, df, entries, title in [
-        (axes[0], kernel_df, KERNELS, "Per kernel call"),
-        (axes[1], decision_df, star_rows, "Per controller decision, STAR"),
-        (axes[2], decision_df, cult_rows, "Per controller decision, T-cultivation"),
-    ]:
-        for i, (key, name) in enumerate(entries):
-            sub = df[df["key"] == key].sort_values("n_qubits")
-            color = f"C{i % 10}"
-            ax.plot(sub["n_qubits"], sub["median_us"], "-" if i < 10 else "--",
-                    color=color, label=name)
-            ax.plot(sub["n_qubits"], sub["max_us"], "x", color=color, markersize=4)
-        ax.set_xscale("log")
-        ax.set_yscale("log")
-        ax.set_xlabel("Number of logical qubits (= number of factories)")
-        ax.set_title(title)
-        ax.grid(True, which="both", linewidth=0.3, alpha=0.5)
-        ax.legend(fontsize=7, frameon=False)
-    axes[0].set_ylabel("C++ latency (µs): median (line), max (×)")
-    fig.tight_layout()
-    fig_path = os.path.join(args.dir, "runtime_scaling.pdf")
-    fig.savefig(fig_path)
-    print(f"Wrote {fig_path}")
     return 0
 
 

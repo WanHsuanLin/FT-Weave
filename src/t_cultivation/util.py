@@ -9,7 +9,7 @@ from qiskit.synthesis import gridsynth_rz
 from scipy.optimize import linear_sum_assignment
 
 from src.circuit.rz_params import rz_target_angles
-from src.ds import TFactoryPool, move_duration
+from src.ds import FactoryStateT, TFactoryPool, move_duration
 from src.execution_log import write_execution_log
 
 
@@ -437,3 +437,51 @@ def complete_stage1_preparation(
 
     success_factory_ids = finalize_stage1_outcomes(factory_pool, factory_ids, counts)
     return success_factory_ids, redistribution_delay
+
+
+def hold_ready_states(
+    batches,
+    n_aods: int,
+    n_pairs: int,
+    n_waiting_qubits: int,
+    factory_states: list[int],
+    remaining_demand: int,
+    cnot_time: float,
+    round_time: float,
+    rule: str = "threshold",
+    delay_weight: float = 0.5,
+    last_held: int = 0,
+) -> bool:
+    """Resource rematerialization for T states: whether to hold the ready
+    states and cultivate another round instead of teleporting now.
+
+    The round is held when it would leave qubits unserved, more states are on
+    their way, and its round-trip movement outlasts a cultivation round.
+    ``factory_states`` are the ``FactoryStateT`` values of all factories and
+    ``remaining_demand`` the number of T gates not yet implemented.
+    """
+    if n_pairs >= n_waiting_qubits:
+        return False  # every waiting qubit is served
+    stage_1, stage_2 = FactoryStateT.STAGE_1.value, FactoryStateT.STAGE_2.value
+    more_states_coming = any(s == stage_1 or s == stage_2 for s in factory_states)
+    if not more_states_coming:
+        # An idle factory starts a round only while demand exceeds ready states.
+        idle = any(s == FactoryStateT.IDLE.value for s in factory_states)
+        ready = sum(s == FactoryStateT.WAIT_FOR_RUS.value for s in factory_states)
+        more_states_coming = idle and remaining_demand > 0 and ready < remaining_demand
+    if not more_states_coming:
+        return False
+    aod_load = [0.0] * n_aods
+    for batch in batches:
+        longest = max(move_duration(xq, yq, xf, yf) for _, xq, yq, _, xf, yf in batch)
+        aod_load[aod_load.index(min(aod_load))] += longest
+    round_trip = 2 * max(aod_load) + cnot_time
+    if rule == "delay":
+        # ``last_held``: states held at the previous held decision; a further
+        # hold needs a gained state, which bounds consecutive holds.
+        n_unserved = n_waiting_qubits - n_pairs
+        return (
+            n_pairs > last_held
+            and n_unserved * round_trip > delay_weight * n_pairs * round_time
+        )
+    return round_trip > round_time

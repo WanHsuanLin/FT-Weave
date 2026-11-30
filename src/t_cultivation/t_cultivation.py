@@ -32,6 +32,7 @@ from src.star.rus.rus_post_teleportation import rus_post_teleportation
 from src.t_cultivation.util import (
     complete_stage1_preparation,
     count_t_gates_in_instructions,
+    hold_ready_states,
     t_gate_count_per_unique_rz_angle,
 )
 from src.util import analyze_execution_log, print_execution_profile
@@ -61,6 +62,7 @@ def t_cultivation_execution(
     redistribute_stage1_success: bool = True,
     static_schedule: bool = False,
     rematerialize: bool = False,
+    prepare_after_decision: bool = True,
 ) -> list[dict[str, Any]]:
     """
     Execute a quantum circuit using T cultivation.
@@ -101,6 +103,17 @@ def t_cultivation_execution(
             held and the failed factories cultivate again, so the next movement
             round is fuller and its matches are shorter. Not combinable with
             ``static_schedule``.
+
+        prepare_after_decision: strict synchronous rounds (default). At any time
+            the factories are either cultivating or delivering states, never
+            both. When a cultivation round ends, the teleportation decision is
+            taken first. If states are teleported, the next round starts when
+            they have been delivered; if they are held (rematerialization),
+            it starts at once. Either way it runs on every factory that does
+            not hold a state. With ``False`` the failed factories restart as
+            soon as a round ends, while the successful ones deliver, and the
+            delivering factories join the round after (the behaviour before
+            2026-11-23).
 
     Returns:
         execution_log: List of execution event dictionaries with timestamps and details.
@@ -162,6 +175,17 @@ def t_cultivation_execution(
                 rz_t_by_angle[theta_key],
             )
     logger.info("Total T+Tdg gates in expanded circuit: %d", total_t_tdg_gates)
+
+    # Rotations with distinct angles have distinct gate sequences, so the T
+    # gates of different qubits are not aligned in layers and become ready at
+    # different times. The dynamic policies then run on a round clock: a
+    # cultivation round runs on every factory that does not hold a state, and
+    # teleportation is dispatched once per round, for every T gate that is
+    # ready by then. With a single angle per layer this flag is off and the
+    # schedule is unchanged.
+    unaligned_demand = len(rz_t_by_angle) > 1 and not static_schedule
+    # The round clock needs the strict rounds of ``prepare_after_decision``.
+    prepare_after_decision = prepare_after_decision or unaligned_demand
 
     predecessors, successors = build_circuit_dag(expanded_circuit)
     longest_path_to_sink = compute_longest_path_to_sink(
@@ -324,28 +348,33 @@ def t_cultivation_execution(
             for f in factory_pool.factories
         )
 
+    last_held_size = [0]  # states held at the previous held decision
+
     def should_hold_ready_states(pairs, batches, n_waiting_qubits: int) -> bool:
         """Rematerialization: hold the ready states and cultivate another round
-        instead of moving now, when the round would leave qubits unserved and
-        its round-trip movement outlasts a cultivation round."""
-        if len(pairs) >= n_waiting_qubits:
-            return False  # every waiting qubit is served
-        more_states_coming = cultivation_in_progress() or (
-            bool(factory_pool.get_idle_factories())
-            and should_schedule_t_preparation_for_remaining_demand()
+        instead of moving now (``hold_ready_states`` in ``util.py``)."""
+        hold = hold_ready_states(
+            batches,
+            n_aods,
+            len(pairs),
+            n_waiting_qubits,
+            [f.state.value for f in factory_pool.factories],
+            total_t_tdg_gates - t_tdg_implemented_count,
+            tcfg.CNOT_TIME,
+            tcfg.SE_STAGE_1 + se_stage_2_duration,
+            rule=tcfg.REMATERIALIZATION_RULE,
+            delay_weight=tcfg.REMATERIALIZATION_DELAY_WEIGHT,
+            last_held=last_held_size[0],
         )
-        if not more_states_coming:
-            return False
-        aod_load = [0.0] * n_aods
-        for batch in batches:
-            longest = max(move_duration(xq, yq, xf, yf) for _, xq, yq, _, xf, yf in batch)
-            aod_load[aod_load.index(min(aod_load))] += longest
-        round_trip = 2 * max(aod_load) + tcfg.CNOT_TIME
-        return round_trip > tcfg.SE_STAGE_1 + se_stage_2_duration
+        last_held_size[0] = len(pairs) if hold else 0
+        return hold
 
     def maybe_enqueue_rus_start(at_time: float) -> None:
         """If T gates are ready and factories hold magic, schedule RUS (one pending max)."""
         if not ready_t:
+            return
+        if unaligned_demand and cultivation_in_progress():
+            # Served together with the states of the running round.
             return
         wait_for_rus_ids = [f.id for f in factory_pool.get_wait_for_rus_factories()]
         if not wait_for_rus_ids:
@@ -373,7 +402,7 @@ def t_cultivation_execution(
         )
 
     def schedule_t_preparation(at_time: float):
-        if static_schedule or rematerialize:
+        if static_schedule or rematerialize or unaligned_demand:
             # Fixed rounds: the idle factories restart together once the
             # current round has drained (no factory cultivating and no
             # teleportation under way). A factory may keep holding a ready state
@@ -390,6 +419,12 @@ def t_cultivation_execution(
                 f.state
                 in (FactoryStateT.STAGE_2, FactoryStateT.WAIT_FOR_RUS, FactoryStateT.RUS)
                 for f in factory_pool.get_busy_factories()
+            )
+        if prepare_after_decision and not blocked:
+            # A teleportation decision is due now: it comes first, and the
+            # round starts after it (at once if nothing is teleported).
+            blocked = any(
+                e["type"] == "rus_start" and t <= at_time for t, _, e in events
             )
         if blocked:
             logger.debug(
@@ -465,9 +500,29 @@ def t_cultivation_execution(
         )
 
     def schedule_ready_clifford_operations(opt_time: float):
+        # Single-qubit Clifford gates of the same kind that are ready together
+        # act on different qubits and form one transversal layer: they share
+        # one gate slot instead of one slot per qubit. With one rotation angle
+        # per layer the expansion already emits such layers; with distinct
+        # angles every qubit has its own gate sequence and the layers are
+        # formed here, from whatever is ready.
+        groups: dict[Any, list[int]] = {}
         while ready_clifford:
             node = ready_clifford.popleft()
             instr = expanded_circuit[node]
+            if instr["gate"] in {"CNOT", "CZ"}:
+                key: Any = ("node", node)
+            else:
+                key = (instr["gate"], repr(sorted(instr.get("params", {}).items())))
+            groups.setdefault(key, []).append(node)
+        for nodes in groups.values():
+            node = nodes[0]
+            instr = expanded_circuit[node]
+            if len(nodes) > 1:
+                instr = dict(instr)
+                instr["targets"] = [
+                    t for n_ in nodes for t in expanded_circuit[n_].get("targets", [])
+                ]
             gate = instr["gate"]
             aod_id, gate_start_time = pick_gate_aod(opt_time)
             logger.debug(
@@ -576,20 +631,21 @@ def t_cultivation_execution(
                             flat_targets.append(tgt)
                     logical_se_scheduler.reset(flat_targets, finish_time)
             aod_earliest_available_time[aod_id] = finish_time
-            heapq.heappush(
-                events,
-                (
-                    finish_time,
-                    next(event_counter),
-                    {
-                        "type": "op_complete",
-                        "node": node,
-                        "factory_id": None,
-                        "aod_id": aod_id,
-                    },
-                ),
-            )
-            logger.debug("Enqueued op_complete node=%d at t=%.3f", node, finish_time)
+            for node in nodes:
+                heapq.heappush(
+                    events,
+                    (
+                        finish_time,
+                        next(event_counter),
+                        {
+                            "type": "op_complete",
+                            "node": node,
+                            "factory_id": None,
+                            "aod_id": aod_id,
+                        },
+                    ),
+                )
+                logger.debug("Enqueued op_complete node=%d at t=%.3f", node, finish_time)
 
     schedule_ready_clifford_operations(current_time)
     schedule_t_preparation(current_time)
@@ -712,9 +768,17 @@ def t_cultivation_execution(
                 len(factory_list) - len(success_factory_ids),
             )
 
-            if len(success_factory_ids) < len(factory_list):
+            if len(success_factory_ids) < len(factory_list) and not (
+                prepare_after_decision and success_factory_ids
+            ):
                 schedule_t_preparation(local_time)
 
+            if unaligned_demand and not success_factory_ids:
+                # The round produced nothing; states held from earlier rounds
+                # still serve the T gates that became ready meanwhile.
+                success_factory_ids = [
+                    f.id for f in factory_pool.get_wait_for_rus_factories()
+                ]
             if success_factory_ids:
                 heapq.heappush(
                     events,
@@ -730,6 +794,7 @@ def t_cultivation_execution(
                         },
                     ),
                 )
+        teleport_dispatched = False
         if same_time_events["rus_start"]:
             # One-shot loop: ``continue`` below leaves only this block, so events of
             # other types that share this timestamp are still processed.
@@ -758,6 +823,8 @@ def t_cultivation_execution(
                             local_time,
                         )
                         continue
+                    if unaligned_demand and cultivation_in_progress():
+                        continue  # the end of the running round asks again
                     heapq.heappush(
                         events,
                         (
@@ -816,6 +883,7 @@ def t_cultivation_execution(
                 ):
                     qubit_factory_pairs, routing_batches = [], []
                 if qubit_factory_pairs and routing_batches:
+                    teleport_dispatched = True
                     in_flight_t_nodes.update(qubit_idx_to_node[q] for q, _ in qubit_factory_pairs)
                     in_flight_factories.update(f for _, f in qubit_factory_pairs)
                     # Execute movement to factories
@@ -947,6 +1015,15 @@ def t_cultivation_execution(
             if len(completed_nodes) == len(expanded_circuit):
                 current_time = local_time
 
+        if (
+            prepare_after_decision
+            and same_time_events["rus_start"]
+            and not teleport_dispatched
+            and should_schedule_t_preparation_for_remaining_demand()
+        ):
+            # Nothing is delivered now: the next round starts at once.
+            schedule_t_preparation(current_time)
+
         for event in same_time_events["rus_completion"]:
             factory_pool.free_factories(event["factory_list"])
             in_flight_factories.difference_update(event["factory_list"])
@@ -957,9 +1034,11 @@ def t_cultivation_execution(
             if should_schedule_t_preparation_for_remaining_demand():
                 schedule_t_preparation(current_time)
 
+        # Complete every operation that ends now before scheduling, so that the
+        # gates they release on different qubits can share a layer.
         for event in same_time_events["op_complete"]:
-            node = event["node"]
-            mark_node_completed(node)
+            mark_node_completed(event["node"])
+        if same_time_events["op_complete"]:
             schedule_ready_clifford_operations(current_time)
             maybe_enqueue_rus_start(current_time)
 

@@ -46,7 +46,7 @@ ABLATION_RAW = os.path.join(DATA_DIR, "star_15_to_1_raw.csv")
 FOOTPRINT_RAW = os.path.join(DATA_DIR, "footprint_raw.csv")
 FOOTPRINT_SUMMARY = os.path.join(DATA_DIR, "footprint_summary.csv")
 OUT_PATH = "output/figures/fig10_t_factory_d9"
-POINTS_DIR = os.path.join(DATA_DIR, "figure_data_points")
+POINTS_DIR = "output/figures/data_points"
 # Figure 8 is saved 16.52 in wide with 24 pt text and panels 3.25 in tall. The
 # same canvas width, font and panel height here make both print alike at
 # \linewidth, so this canvas is fixed (no tight bounding box).
@@ -66,7 +66,7 @@ LAYOUTS = [("split", "Separate-region"), ("alternating", "Interleaved")]
 # (label in the figure, setting in the CSV); the last one is the alternative.
 STRATEGIES = [
     ("Static baseline", "Static schedule"),
-    ("FT-Weave", "FT-Weave"),
+    ("FT-Weave basic", "FT-Weave"),
     (" + SE merging", "+ SE merging"),
     (" + Routing opt.", "+ Routing opt."),
     ("Async. execution", "+ Async factories"),
@@ -76,10 +76,10 @@ ALT_GAP = 0.45  # in bar widths
 HEADROOM = 1.0
 # (variant in the CSV, label): drawn with the colors of the strategies in (a).
 MACHINES = [
-    ("16patch x1", "16-patch"),
-    ("5patch x1", r"5-patch $\times$1"),
-    ("5patch x2", r"5-patch $\times$2"),
-    ("5patch x3", r"5-patch $\times$3"),
+    ("16patch x1", "16-qubit"),
+    ("5patch x1", r"5-qubit $\times$1"),
+    ("5patch x2", r"5-qubit $\times$2"),
+    ("5patch x3", r"5-qubit $\times$3"),
 ]
 
 plt.rcParams.update(
@@ -312,8 +312,8 @@ def main() -> None:
     left.set_xlabel("Number of factories", color=AXIS_DARK)
     draw_machines(right, machines, args.footprints)
     right.set_title("Factory architectures", fontsize=FONT)
-    right.set_ylabel("Space-time per T state\n(patches $\\times$ QEC cycles)", color=AXIS_DARK)
-    right.set_xlabel("Footprint (patches)", color=AXIS_DARK)
+    right.set_ylabel("Space-time per T state", color=AXIS_DARK)
+    right.set_xlabel("Footprint (logical qubits)", color=AXIS_DARK)
     for ax, tag in zip((left, right), "ab"):
         ax.text(-0.19, 1.06, f"({tag})", transform=ax.transAxes, fontsize=FONT,
                 fontweight="bold")  # fmt: skip
@@ -333,6 +333,18 @@ def main() -> None:
         index="setting", columns=["layout", "n_factories"], values="production_time_mean"
     ).reindex([setting for _, setting in STRATEGIES])
     print(table.round(1).to_string())
+    # Ratio to the theoretical bound of (a): n factories with 5 n resource
+    # patches; the bound per T state does not depend on n.
+    import sys
+
+    sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+    from src.distillation.protocol import load_protocol
+    from src.distillation.scheduler import theoretical_bound
+
+    bound = theoretical_bound(load_protocol(), 1, 5, preparation_success=0.5,
+                              teleportation_success=0.5)["cycles_per_attempt"]
+    print(f"\n(a) ratio to the theoretical bound ({bound:.2f} QEC cycles per T state)")
+    print((table / bound).round(2).to_string())
     for column in ("spacetime_mean", "bound_spacetime_per_output", "gap"):
         table = machines.pivot_table(index="variant", columns="footprint", values=column)
         print(f"\n(b) {column}")

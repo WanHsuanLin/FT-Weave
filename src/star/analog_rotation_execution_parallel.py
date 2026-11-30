@@ -2,6 +2,7 @@ import logging
 
 import numpy as np
 import heapq
+from src.star import control_events
 from itertools import count
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,23 @@ from .rus.rus_post_teleportation import rus_post_teleportation
 from . import config as star_cfg
 
 
+class _Task(dict):
+    """Event payload that orders by creation, so that two queue entries with
+    the same time and priority never fall back to comparing dictionaries."""
+
+    _ids = count()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._id = next(_Task._ids)
+
+    def __lt__(self, other):
+        return self._id < getattr(other, "_id", -1)
+
+    def __gt__(self, other):
+        return self._id > getattr(other, "_id", -1)
+
+
 # ============================================================================
 # MAIN EXECUTION FUNCTION
 # ============================================================================
@@ -49,7 +67,7 @@ def factory_angle_execution_parallel(
     code_distance: int,
     column_based_placement: bool = True,
     n_aods: int = 1,
-    n_aods_se: int = 1,
+    n_aods_se: int | None = None,
     consider_skip_rus: int = 0,  # 0: no skip, 1: partial skip, 2: aggressive skip
     tmr_assignment_method: str = "matching",
     trivial_return: bool = True,
@@ -60,7 +78,8 @@ def factory_angle_execution_parallel(
     logical_se_interval: int | None = None,
     prepare_lookahead_angles: bool = True,
     allocation_level_range: range | None = None,
-    feedback_latency: float | None = None,    logical_se_last_active: dict[int, float] | None = None,
+    feedback_latency: float | None = None,
+    teleport_solve_latency: float = 0.0,    logical_se_last_active: dict[int, float] | None = None,
 ):
     """
     Execute angle preparation with parallel TMR and RUS operations using time-stepped simulation.
@@ -78,6 +97,8 @@ def factory_angle_execution_parallel(
         trivial_return: Whether to use trivial return routing
         decompose_move: Whether to decompose return moves
         rng: Random number generator
+        teleport_solve_latency: time, in QEC cycles, the real-time compiler needs
+            to solve one teleportation round; it delays the forward move.
         feedback_latency: classical feedback latency in QEC cycles, or ``None``
             / ``0`` to disable (instantaneous feedback, the default). The
             controller learns the outcome of a measured operation (TMR
@@ -95,6 +116,11 @@ def factory_angle_execution_parallel(
     ), "Decomposing moves in parallel execution is not supported yet"
     if rng is None:
         rng = np.random.default_rng()
+    if n_aods_se is None:
+        # Every AOD may serve a preparation, so factory groups restart
+        # independently; with a single preparation AOD the policy is close to
+        # the synchronous one.
+        n_aods_se = n_aods
     if n_aods_se > n_aods:
         raise ValueError("Number of AODs for SE cannot exceed total number of AODs")
     logger.info(
@@ -160,7 +186,7 @@ def factory_angle_execution_parallel(
     def add_event(time, count, task_type, **kwargs):
         if task_type == "TMR_start" and time in tmr_start_time:
             return  # Avoid scheduling duplicate TMR_start events at the same time
-        task = {"type": task_type, **kwargs}
+        task = _Task(type=task_type, **kwargs)
         heapq.heappush(events, (time, count, task))
         logger.debug(
             f"Added {task_type} event at t={time}, total events in queue: {len(events)}"
@@ -213,6 +239,10 @@ def factory_angle_execution_parallel(
             add_event(local_moment, next(counter), "TMR_start")
             return local_moment
 
+        # The forward move is issued once the real-time compiler has solved
+        # the teleportation assignment and routing of this round.
+        control_events.record("teleport_solve")
+        local_moment += teleport_solve_latency
         local_moment = execute_movement(
             routing_batches,
             execution_log,
@@ -269,6 +299,7 @@ def factory_angle_execution_parallel(
         rus_simulation = simulate_RUS_injection(
             event["qubit_factory_pairs"], factory_pool, rng
         )
+        control_events.record("communication")
         write_rus_result_log(
             event["qubit_factory_pairs"],
             rus_simulation,
@@ -277,9 +308,10 @@ def factory_angle_execution_parallel(
             execution_log,
         )
         if "return_end" in event:
-            # The return move may already occupy the AOD the S correction
-            # would use, so give the correction the earliest free AOD.
-            s_aod = aod_earliest_available_time.index(min(aod_earliest_available_time))
+            # The S correction stays on the AOD of this factory group (another
+            # AOD may be serving a preparation) and waits if the return move
+            # still occupies it.
+            s_aod = event["aod_id"]
             s_start = max(local_moment, aod_earliest_available_time[s_aod])
             local_moment = update_qubit_state_per_teleportation(
                 qubit_factory_pairs,
@@ -296,15 +328,22 @@ def factory_angle_execution_parallel(
                 local_moment = event["measured_at"] + feedback_latency
             local_moment = max(local_moment, event["return_end"])
         else:
-            local_moment = update_qubit_state_per_teleportation(
+            # An S correction waits if a move of another factory group still
+            # occupies this AOD (possible when several AODs serve preparations).
+            s_aod = event["aod_id"]
+            s_start = max(local_moment, aod_earliest_available_time[s_aod])
+            s_end = update_qubit_state_per_teleportation(
                 qubit_factory_pairs,
                 rus_simulation,
                 qubit_trackers,
                 execution_log,
-                local_moment,
-                aod_id=event["aod_id"],
+                s_start,
+                aod_id=s_aod,
                 logical_se_scheduler=logical_se_scheduler,
             )
+            if s_end > s_start:  # an S correction was inserted
+                local_moment = s_end
+                aod_earliest_available_time[s_aod] = s_end
             return_routing_batches = rus_post_teleportation(
                 event["routing_batches"],
                 factory_pool,
@@ -435,6 +474,7 @@ def factory_angle_execution_parallel(
                     events, (local_moment + feedback_latency, next(counter), event)
                 )
                 continue
+            control_events.record("communication")
             logger.debug(
                 f"Event: TMR_completion with {len(factory_id_list)} factories at t={local_moment}"
             )

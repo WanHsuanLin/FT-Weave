@@ -1,7 +1,8 @@
 """Ablation of the surface-code 15-to-1 (five-patch) factory on the STAR backend.
 
 ``n`` factories share ``5 n`` resource patches that generate the noisy T states;
-a failed T teleportation is corrected by a transversal S. The factory circuit
+a failed T teleportation is corrected by a transversal S, which takes one more
+QEC cycle (its own SE round). The factory circuit
 (``src/distillation/15-to-1-5patch.json``) is three ``Rz(pi/4)`` layers on five
 patches separated by CNOT layers with the static routing of the protocol; the
 first of them acts on fresh patches and is a direct injection (no

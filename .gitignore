@@ -220,7 +220,11 @@ __marimo__/
 # Output of the example scripts (regenerate with --plot)
 output/examples/
 
-# Recorded kernel traces (regenerate with script/revision/runtime_bench/record_kernel_traces.py)
-output/evaluation/runtime_bench/traces/
-cpp/ftweave_bench
-output/evaluation/runtime_bench/per_call_timing.csv
+# Recorded kernel traces and per-call timings (regenerate with
+# script/evaluation_runtime_record_traces.py and cpp/ftweave_bench)
+output/evaluation/runtime/traces/
+output/evaluation/runtime/per_call_timing.csv
+output/evaluation/runtime/async/traces/
+output/evaluation/runtime/async/per_call_timing.csv
+output/evaluation/cultivation_rates_0.30_0.66/runtime_traces/
+output/evaluation/cultivation_rates_0.30_0.66/runtime_per_call_timing.csv

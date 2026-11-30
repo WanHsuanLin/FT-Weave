@@ -37,6 +37,8 @@ def get_angles_for_preparation(
     sum_demands = 0
     for qubit, tracker in qubit_trackers.items():
         level_demand = 1
+        if tracker.waiting_for_rus:
+            level_demand = star_cfg.PENDING_QUBIT_DEMAND_WEIGHT
         for level in demand_level_range:
             angle = tracker.get_angle_level(level)
             if np.isclose(angle, 0.0, atol=1e-8):

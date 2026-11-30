@@ -1,0 +1,73 @@
+decision,segment,n_qubits,projected_us,projection_factor
+Preparation dispatch,Angle collection,16,0.500,5.000
+Preparation dispatch,Angle assignment,16,2.495,5.000
+Preparation dispatch,slowest decision,16,5.415,5.000
+Preparation dispatch,Angle collection,36,0.950,5.000
+Preparation dispatch,Angle assignment,36,11.380,5.000
+Preparation dispatch,slowest decision,36,26.495,5.000
+Preparation dispatch,Angle collection,64,1.325,5.000
+Preparation dispatch,Angle assignment,64,41.825,5.000
+Preparation dispatch,slowest decision,64,117.500,5.000
+Preparation dispatch,Angle collection,100,1.865,5.000
+Preparation dispatch,Angle assignment,100,136.455,5.000
+Preparation dispatch,slowest decision,100,367.370,5.000
+Preparation dispatch,Angle collection,256,4.605,5.000
+Preparation dispatch,Angle assignment,256,1701.580,5.000
+Preparation dispatch,slowest decision,256,5380.315,5.000
+Preparation dispatch,Angle collection,512,8.275,5.000
+Preparation dispatch,Angle assignment,512,9792.795,5.000
+Preparation dispatch,slowest decision,512,30715.880,5.000
+"Teleportation, forward",Rematerialization,16,0.060,5.000
+"Teleportation, forward",Forward routing,16,0.328,5.000
+"Teleportation, forward",Assignment: refinement,16,0.847,5.000
+"Teleportation, forward",Assignment: matching,16,0.448,5.000
+"Teleportation, forward",slowest decision,16,8.480,5.000
+"Teleportation, forward",Rematerialization,36,0.100,5.000
+"Teleportation, forward",Forward routing,36,0.640,5.000
+"Teleportation, forward",Assignment: refinement,36,2.742,5.000
+"Teleportation, forward",Assignment: matching,36,1.462,5.000
+"Teleportation, forward",slowest decision,36,33.220,5.000
+"Teleportation, forward",Rematerialization,64,0.135,5.000
+"Teleportation, forward",Forward routing,64,0.985,5.000
+"Teleportation, forward",Assignment: refinement,64,6.600,5.000
+"Teleportation, forward",Assignment: matching,64,4.197,5.000
+"Teleportation, forward",slowest decision,64,94.475,5.000
+"Teleportation, forward",Rematerialization,100,0.190,5.000
+"Teleportation, forward",Forward routing,100,1.425,5.000
+"Teleportation, forward",Assignment: refinement,100,13.855,5.000
+"Teleportation, forward",Assignment: matching,100,10.615,5.000
+"Teleportation, forward",slowest decision,100,231.795,5.000
+"Teleportation, forward",Rematerialization,256,0.402,5.000
+"Teleportation, forward",Forward routing,256,3.673,5.000
+"Teleportation, forward",Assignment: refinement,256,61.120,5.000
+"Teleportation, forward",Assignment: matching,256,120.123,5.000
+"Teleportation, forward",slowest decision,256,4297.345,5.000
+"Teleportation, forward",Rematerialization,512,0.730,5.000
+"Teleportation, forward",Forward routing,512,7.520,5.000
+"Teleportation, forward",Assignment: refinement,512,216.710,5.000
+"Teleportation, forward",Assignment: matching,512,540.715,5.000
+"Teleportation, forward",slowest decision,512,10440.880,5.000
+"Teleportation, return",Return routing,16,0.555,5.000
+"Teleportation, return",slowest decision,16,2.785,5.000
+"Teleportation, return",Return routing,36,1.205,5.000
+"Teleportation, return",slowest decision,36,8.385,5.000
+"Teleportation, return",Return routing,64,2.363,5.000
+"Teleportation, return",slowest decision,64,43.085,5.000
+"Teleportation, return",Return routing,100,4.703,5.000
+"Teleportation, return",slowest decision,100,72.810,5.000
+"Teleportation, return",Return routing,256,34.070,5.000
+"Teleportation, return",slowest decision,256,652.055,5.000
+"Teleportation, return",Return routing,512,123.225,5.000
+"Teleportation, return",slowest decision,512,2823.620,5.000
+Check-stage redistribution,Patch redistribution,16,0.165,5.000
+Check-stage redistribution,slowest decision,16,0.600,5.000
+Check-stage redistribution,Patch redistribution,36,0.390,5.000
+Check-stage redistribution,slowest decision,36,2.140,5.000
+Check-stage redistribution,Patch redistribution,64,0.780,5.000
+Check-stage redistribution,slowest decision,64,3.305,5.000
+Check-stage redistribution,Patch redistribution,100,1.465,5.000
+Check-stage redistribution,slowest decision,100,5.625,5.000
+Check-stage redistribution,Patch redistribution,256,5.710,5.000
+Check-stage redistribution,slowest decision,256,28.540,5.000
+Check-stage redistribution,Patch redistribution,512,19.375,5.000
+Check-stage redistribution,slowest decision,512,85.835,5.000

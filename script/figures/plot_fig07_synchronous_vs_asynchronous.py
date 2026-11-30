@@ -404,13 +404,45 @@ if __name__ == "__main__":
             "of the evaluation instead."
         ),
     )
+    parser.add_argument(
+        "--pending-demand-weight",
+        type=float,
+        default=1.0,
+        help=(
+            "Share of the idle factories given to a qubit whose teleportation "
+            "outcome is pending (asynchronous panel only). 1.0 (default) is the "
+            "evaluation setting and the current figure (async ends at 57.5); "
+            "2.0 reproduces the figure as drawn before November 2026 (59.5)."
+        ),
+    )
+    parser.add_argument(
+        "--teleport-assignment",
+        choices=["distance", "quadratic", "refined"],
+        default="distance",
+        help=(
+            "Teleportation matching. 'distance' (default) is what the published "
+            "figure was drawn with; 'refined' is the evaluation setting."
+        ),
+    )
+    parser.add_argument(
+        "--rematerialization-rule",
+        choices=["threshold", "delay"],
+        default="threshold",
+        help=(
+            "Rule of resource rematerialization. 'threshold' (default) is what "
+            "the published figure was drawn with; 'delay' is the evaluation setting."
+        ),
+    )
     args = parser.parse_args()
     from src.star.config import update_config as _update_star_config
 
     # The published illustration was drawn with the distance-only matching.
     from src.routing_aware_matching import set_teleport_assignment
 
-    set_teleport_assignment("distance")
+    set_teleport_assignment(args.teleport_assignment)
+    # ... and with the threshold rule of resource rematerialization.
+    _update_star_config(REMATERIALIZATION_RULE=args.rematerialization_rule)
+    _update_star_config(PENDING_QUBIT_DEMAND_WEIGHT=args.pending_demand_weight)
     _update_star_config(
         TMR_SUCCESS_RATE_OVERRIDE=(
             args.tmr_success_rate if args.tmr_success_rate >= 0 else None

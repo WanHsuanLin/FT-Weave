@@ -4,7 +4,7 @@ from ....ds import FactoryPool, QubitAngleTracker, move_duration
 from .angle_factory_index import AngleFactoryIndex
 import numpy as np
 from scipy.optimize import linear_sum_assignment
-from src.routing_aware_matching import row_first_matching
+from src.routing_aware_matching import matching_cost, refine_matching, refine_matching_pairwise
 
 
 def assign_teleportation_with_sharing(
@@ -47,6 +47,12 @@ def assign_teleportation_with_sharing(
             angle_to_qubits[angle].append(qubit)
 
     qubit_factory_pairs = []
+    # Bookkeeping for the routing-aware refinement: resource class of every
+    # match, and the waiting qubits / ready factories left out of the matching.
+    classes: List[int] = []
+    spare_qubits: Dict[int, List[int]] = {}
+    spare_factories: Dict[int, List[int]] = {}
+    factory_locations: Dict[int, Tuple[int, int]] = {}
     # assigned_qubits = set()
     # print(f"angle_to_qubits: {angle_to_qubits}")
     # Process each angle group separately
@@ -77,7 +83,24 @@ def assign_teleportation_with_sharing(
         )
 
         qubit_factory_pairs.extend(matches)
+        cls = len(spare_qubits)
+        classes.extend([cls] * len(matches))
+        used_q = {q for q, _ in matches}
+        used_f = {f for _, f in matches}
+        spare_qubits[cls] = [q for q in qubits_for_angle if q not in used_q]
+        spare_factories[cls] = [f for f in available_factories if f not in used_f]
+        factory_locations.update(available_factories)
 
+    if method in ("refined", "pairwise") and qubit_factory_pairs:
+        refine = refine_matching if method == "refined" else refine_matching_pairwise
+        qubit_factory_pairs = refine(
+            qubit_factory_pairs,
+            classes,
+            logic_qubit_locations,
+            factory_locations,
+            spare_qubits,
+            spare_factories,
+        )
     return qubit_factory_pairs
 
 
@@ -88,7 +111,8 @@ def find_optimal_factory_assignment(
     method: str = "distance",
 ) -> List[Tuple[int, int]]:
     """
-    Find optimal factory-to-qubit assignment minimizing total moving distance.
+    Find optimal factory-to-qubit assignment minimizing the summed matching cost
+    (``src.routing_aware_matching.matching_cost``).
 
     Uses scipy's linear_sum_assignment (Hungarian algorithm) for maximal cardinality
     matching with minimal weight.
@@ -106,11 +130,6 @@ def find_optimal_factory_assignment(
     """
     if not qubits_needing_rus or not available_factories:
         return []
-    if method == "row_first":
-        return row_first_matching(
-            {q: qubit_locations[q] for q in qubits_needing_rus}, available_factories
-        )
-
     # Create cost matrix: rows are qubits, columns are factories
     qubit_list = list(qubits_needing_rus)
     factory_list = list(available_factories.keys())
@@ -121,8 +140,8 @@ def find_optimal_factory_assignment(
         x_q, y_q = qubit_locations[qubit_id]
         for j, factory_id in enumerate(factory_list):
             x_f, y_f = available_factories[factory_id]
-            # Manhattan distance as cost
-            cost_matrix[i, j] = move_duration(x_q, y_q, x_f, y_f)
+            # move latency, plus the quadratic penalty unless method is "distance"
+            cost_matrix[i, j] = matching_cost(x_q, y_q, x_f, y_f, method)
 
     # Use linear_sum_assignment for optimal matching
     row_ind, col_ind = linear_sum_assignment(cost_matrix)

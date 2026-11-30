@@ -140,7 +140,7 @@ def run_evaluation_t_cultivation(
       can see which case is running (setting, layout, TFIM parameters, placement,
       ``n_aods``, trial).
     """
-    output_dir = "output/evaluation/fidelity"
+    output_dir = params.get("output_dir", "output/evaluation/fidelity")
     os.makedirs(output_dir, exist_ok=True)
 
     if verbose:
@@ -190,6 +190,15 @@ def run_evaluation_t_cultivation(
         "stage1_time",
         "stage2_time",
         "clifford_time",
+        # Exclusive times of the same activities (every instant counted once;
+        # they sum to total_time). Figure 9(b) stacks these.
+        "exclusive_stage1_time",
+        "exclusive_stage2_time",
+        "exclusive_movement_time",
+        "exclusive_return_movement_time",
+        "exclusive_cnot_time",
+        "exclusive_clifford_time",
+        "exclusive_other_time",
         "TMR_round",
         "RUS_round",
         "n_cnot",
@@ -489,9 +498,29 @@ if __name__ == "__main__":
         default=TRIALS_PER_CONFIG,
         help=f"Trials per configuration (default: {TRIALS_PER_CONFIG})",
     )
+    parser.add_argument(
+        "--placement",
+        default=None,
+        help="Run only this placement (to split the sweep over processes).",
+    )
+    parser.add_argument(
+        "--setting-index",
+        type=int,
+        default=None,
+        help="Run only this cultivation setting: 0 (d=7), 1 (d=9) or 2 (d=13).",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default="output/evaluation/fidelity",
+        help=(
+            "Directory of the two CSVs. A split run writes one directory per part; "
+            "concatenating the parts in the order placement, setting reproduces "
+            "the rows of a single run (every trial has its own seed)."
+        ),
+    )
     args = parser.parse_args()
 
-    output_dir = "output/evaluation/fidelity"
+    output_dir = args.output_dir
     os.makedirs(output_dir, exist_ok=True)
     if not args.append:
         reset_csv_files(
@@ -525,11 +554,16 @@ if __name__ == "__main__":
         "settings": t_settings,
         "n_aods": N_AODS,
         "trials_per_config": args.trials,
+        "output_dir": output_dir,
     }
 
     # ``ABLATION_GRID`` pairs each microarchitecture with its own compile
     # setting, so run one sweep per placement rather than a cross product.
+    if args.setting_index is not None:
+        common_params["settings"] = [t_settings[args.setting_index]]
     for placement in sorted({entry[0] for entry in ABLATION_GRID}):
+        if args.placement is not None and placement != args.placement:
+            continue
         compile_settings = [
             entry[1:] for entry in ABLATION_GRID if entry[0] == placement
         ]

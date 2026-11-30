@@ -1,0 +1,843 @@
+n_qubits,policy,kernel,section,calls,section_ns_per_call,share_pct,kernel_ns_per_call
+16,sync,angle_assignment,input grouping / expansion,220,25.2,2.3,1076.0
+16,sync,angle_assignment,cost matrix fill,220,196.6,18.3,1076.0
+16,sync,angle_assignment,solver: transpose,220,0.0,0.0,1076.0
+16,sync,angle_assignment,solver: reset buffers,220,28.7,2.7,1076.0
+16,sync,angle_assignment,solver: greedy start,220,271.8,25.3,1076.0
+16,sync,angle_assignment,solver: augmenting-path search,220,292.5,27.2,1076.0
+16,sync,angle_assignment,solver: dual update and augmentation,220,72.4,6.7,1076.0
+16,sync,angle_assignment,solver: write matching,220,16.2,1.5,1076.0
+16,sync,angle_assignment,apply / write result,220,137.0,12.7,1076.0
+16,sync,angle_assignment,not attributed,220,35.5,3.3,1076.0
+16,sync,angle_collection,demand estimate (success-rate lookups),220,54.8,25.2,217.9
+16,sync,angle_collection,split factories among requests,220,38.7,17.8,217.9
+16,sync,angle_collection,split each budget among levels,220,114.3,52.5,217.9
+16,sync,angle_collection,not attributed,220,10.0,4.6,217.9
+16,sync,forward_routing,partition moves by row pair,239,21.8,14.9,146.4
+16,sync,forward_routing,sort and rank moves of a row pair,239,55.3,37.8,146.4
+16,sync,forward_routing,chain decomposition,239,19.6,13.4,146.4
+16,sync,forward_routing,build and merge batches,239,39.1,26.7,146.4
+16,sync,forward_routing,not attributed,239,10.5,7.2,146.4
+16,sync,movement_scheduling,batch durations and order,198,25.6,50.9,50.2
+16,sync,movement_scheduling,assign batches to AODs,198,16.5,32.9,50.2
+16,sync,movement_scheduling,not attributed,198,8.1,16.2,50.2
+16,sync,reassign,input grouping / expansion,220,11.4,11.2,101.7
+16,sync,reassign,cost matrix fill,220,37.4,36.8,101.7
+16,sync,reassign,solver: transpose,220,0.0,0.0,101.7
+16,sync,reassign,solver: reset buffers,220,8.5,8.3,101.7
+16,sync,reassign,solver: greedy start,220,7.7,7.5,101.7
+16,sync,reassign,solver: augmenting-path search,220,3.3,3.2,101.7
+16,sync,reassign,solver: dual update and augmentation,220,1.2,1.1,101.7
+16,sync,reassign,solver: write matching,220,3.4,3.3,101.7
+16,sync,reassign,apply / write result,220,14.8,14.5,101.7
+16,sync,reassign,not attributed,220,14.2,14.0,101.7
+16,sync,release,whole kernel,220,92.8,91.7,101.1
+16,sync,release,not attributed,220,8.4,8.3,101.1
+16,sync,rematerialization,whole kernel,239,49.6,84.5,58.6
+16,sync,rematerialization,not attributed,239,9.1,15.5,58.6
+16,sync,return_routing,input grouping / expansion,198,13.9,4.9,282.0
+16,sync,return_routing,cost matrix fill,198,20.7,7.3,282.0
+16,sync,return_routing,solver: transpose,198,0.0,0.0,282.0
+16,sync,return_routing,solver: reset buffers,198,27.4,9.7,282.0
+16,sync,return_routing,solver: greedy start,198,37.5,13.3,282.0
+16,sync,return_routing,solver: augmenting-path search,198,32.5,11.5,282.0
+16,sync,return_routing,solver: dual update and augmentation,198,13.2,4.7,282.0
+16,sync,return_routing,solver: write matching,198,14.3,5.1,282.0
+16,sync,return_routing,greedy rebatching,198,47.1,16.7,282.0
+16,sync,return_routing,relay decomposition,198,52.0,18.4,282.0
+16,sync,return_routing,not attributed,198,23.5,8.3,282.0
+16,sync,return_scheduling,batch durations and order,198,17.3,32.6,53.0
+16,sync,return_scheduling,assign batches to AODs,198,27.8,52.5,53.0
+16,sync,return_scheduling,not attributed,198,7.9,14.9,53.0
+16,sync,teleport_assignment,input grouping / expansion,382,99.9,18.7,535.5
+16,sync,teleport_assignment,cost matrix fill,382,32.5,6.1,535.5
+16,sync,teleport_assignment,solver: transpose,382,0.0,0.0,535.5
+16,sync,teleport_assignment,solver: reset buffers,382,29.6,5.5,535.5
+16,sync,teleport_assignment,solver: greedy start,382,26.3,4.9,535.5
+16,sync,teleport_assignment,solver: augmenting-path search,382,19.7,3.7,535.5
+16,sync,teleport_assignment,solver: dual update and augmentation,382,6.9,1.3,535.5
+16,sync,teleport_assignment,solver: write matching,382,16.3,3.0,535.5
+16,sync,teleport_assignment,apply / write result,382,3.0,0.6,535.5
+16,sync,teleport_assignment,refinement: copy matching and coordinates,382,83.6,15.6,535.5
+16,sync,teleport_assignment,refinement: index row pairs,382,48.1,9.0,535.5
+16,sync,teleport_assignment,refinement: sweeps over row pairs,382,105.7,19.7,535.5
+16,sync,teleport_assignment,refinement: left-to-right re-pairing,382,38.8,7.2,535.5
+16,sync,teleport_assignment,not attributed,382,25.1,4.7,535.5
+16,tcult,cult_redistribution,input grouping / expansion,2879,14.4,31.3,46.1
+16,tcult,cult_redistribution,cost matrix fill,2879,4.9,10.7,46.1
+16,tcult,cult_redistribution,solver: transpose,2879,0.0,0.0,46.1
+16,tcult,cult_redistribution,solver: reset buffers,2879,8.7,19.0,46.1
+16,tcult,cult_redistribution,solver: greedy start,2879,4.5,9.8,46.1
+16,tcult,cult_redistribution,solver: augmenting-path search,2879,1.1,2.4,46.1
+16,tcult,cult_redistribution,solver: dual update and augmentation,2879,0.4,1.0,46.1
+16,tcult,cult_redistribution,solver: write matching,2879,5.4,11.7,46.1
+16,tcult,cult_redistribution,apply / write result,2879,0.2,0.5,46.1
+16,tcult,cult_redistribution,not attributed,2879,6.3,13.6,46.1
+16,tcult,cult_rematerialization,whole kernel,3737,8.9,71.7,12.5
+16,tcult,cult_rematerialization,not attributed,3737,3.5,28.3,12.5
+16,tcult,cult_teleport_assignment,cost matrix fill,3962,27.1,8.0,340.1
+16,tcult,cult_teleport_assignment,solver: transpose,3962,0.0,0.0,340.1
+16,tcult,cult_teleport_assignment,solver: reset buffers,3962,14.0,4.1,340.1
+16,tcult,cult_teleport_assignment,solver: greedy start,3962,23.9,7.0,340.1
+16,tcult,cult_teleport_assignment,solver: augmenting-path search,3962,18.0,5.3,340.1
+16,tcult,cult_teleport_assignment,solver: dual update and augmentation,3962,5.7,1.7,340.1
+16,tcult,cult_teleport_assignment,solver: write matching,3962,10.1,3.0,340.1
+16,tcult,cult_teleport_assignment,apply / write result,3962,0.1,0.0,340.1
+16,tcult,cult_teleport_assignment,refinement: copy matching and coordinates,3962,47.2,13.9,340.1
+16,tcult,cult_teleport_assignment,refinement: index row pairs,3962,35.4,10.4,340.1
+16,tcult,cult_teleport_assignment,refinement: sweeps over row pairs,3962,114.5,33.7,340.1
+16,tcult,cult_teleport_assignment,refinement: left-to-right re-pairing,3962,29.1,8.6,340.1
+16,tcult,cult_teleport_assignment,not attributed,3962,15.0,4.4,340.1
+16,tcult,forward_routing,partition moves by row pair,3737,9.6,14.7,65.4
+16,tcult,forward_routing,sort and rank moves of a row pair,3737,26.2,40.1,65.4
+16,tcult,forward_routing,chain decomposition,3737,7.1,10.9,65.4
+16,tcult,forward_routing,build and merge batches,3737,17.3,26.5,65.4
+16,tcult,forward_routing,not attributed,3737,5.1,7.8,65.4
+16,tcult,movement_scheduling,batch durations and order,3721,9.9,48.6,20.4
+16,tcult,movement_scheduling,assign batches to AODs,3721,6.5,32.0,20.4
+16,tcult,movement_scheduling,not attributed,3721,4.0,19.4,20.4
+16,tcult,return_routing,input grouping / expansion,3721,5.6,9.5,58.2
+16,tcult,return_routing,greedy rebatching,3721,27.4,47.0,58.2
+16,tcult,return_routing,relay decomposition,3721,21.4,36.9,58.2
+16,tcult,return_routing,not attributed,3721,3.8,6.6,58.2
+16,tcult,return_scheduling,batch durations and order,3721,6.0,29.0,20.6
+16,tcult,return_scheduling,assign batches to AODs,3721,11.4,55.5,20.6
+16,tcult,return_scheduling,not attributed,3721,3.2,15.5,20.6
+16,tcult,return_selection,whole kernel,7442,13.8,77.2,17.8
+16,tcult,return_selection,not attributed,7442,4.1,22.8,17.8
+36,sync,angle_assignment,input grouping / expansion,232,37.6,1.0,3777.8
+36,sync,angle_assignment,cost matrix fill,232,684.8,18.1,3777.8
+36,sync,angle_assignment,solver: transpose,232,0.0,0.0,3777.8
+36,sync,angle_assignment,solver: reset buffers,232,29.1,0.8,3777.8
+36,sync,angle_assignment,solver: greedy start,232,930.3,24.6,3777.8
+36,sync,angle_assignment,solver: augmenting-path search,232,1609.5,42.6,3777.8
+36,sync,angle_assignment,solver: dual update and augmentation,232,225.1,6.0,3777.8
+36,sync,angle_assignment,solver: write matching,232,10.6,0.3,3777.8
+36,sync,angle_assignment,apply / write result,232,207.3,5.5,3777.8
+36,sync,angle_assignment,not attributed,232,43.5,1.2,3777.8
+36,sync,angle_collection,demand estimate (success-rate lookups),232,89.7,28.9,310.5
+36,sync,angle_collection,split factories among requests,232,45.5,14.7,310.5
+36,sync,angle_collection,split each budget among levels,232,169.1,54.5,310.5
+36,sync,angle_collection,not attributed,232,6.2,2.0,310.5
+36,sync,forward_routing,partition moves by row pair,285,28.5,15.4,185.2
+36,sync,forward_routing,sort and rank moves of a row pair,285,73.3,39.5,185.2
+36,sync,forward_routing,chain decomposition,285,23.6,12.7,185.2
+36,sync,forward_routing,build and merge batches,285,51.5,27.8,185.2
+36,sync,forward_routing,not attributed,285,8.4,4.5,185.2
+36,sync,movement_scheduling,batch durations and order,210,29.6,51.3,57.7
+36,sync,movement_scheduling,assign batches to AODs,210,22.5,39.1,57.7
+36,sync,movement_scheduling,not attributed,210,5.5,9.6,57.7
+36,sync,reassign,input grouping / expansion,232,19.6,8.1,242.8
+36,sync,reassign,cost matrix fill,232,79.4,32.7,242.8
+36,sync,reassign,solver: transpose,232,0.0,0.0,242.8
+36,sync,reassign,solver: reset buffers,232,9.7,4.0,242.8
+36,sync,reassign,solver: greedy start,232,49.1,20.2,242.8
+36,sync,reassign,solver: augmenting-path search,232,13.4,5.5,242.8
+36,sync,reassign,solver: dual update and augmentation,232,3.2,1.3,242.8
+36,sync,reassign,solver: write matching,232,4.5,1.9,242.8
+36,sync,reassign,apply / write result,232,51.6,21.2,242.8
+36,sync,reassign,not attributed,232,12.4,5.1,242.8
+36,sync,release,whole kernel,232,173.8,96.5,180.0
+36,sync,release,not attributed,232,6.2,3.5,180.0
+36,sync,rematerialization,whole kernel,285,58.7,89.5,65.6
+36,sync,rematerialization,not attributed,285,6.9,10.5,65.6
+36,sync,return_routing,input grouping / expansion,210,17.3,3.4,508.3
+36,sync,return_routing,cost matrix fill,210,42.7,8.4,508.3
+36,sync,return_routing,solver: transpose,210,0.0,0.0,508.3
+36,sync,return_routing,solver: reset buffers,210,22.2,4.4,508.3
+36,sync,return_routing,solver: greedy start,210,98.7,19.4,508.3
+36,sync,return_routing,solver: augmenting-path search,210,121.5,23.9,508.3
+36,sync,return_routing,solver: dual update and augmentation,210,30.2,5.9,508.3
+36,sync,return_routing,solver: write matching,210,10.4,2.0,508.3
+36,sync,return_routing,greedy rebatching,210,85.8,16.9,508.3
+36,sync,return_routing,relay decomposition,210,58.5,11.5,508.3
+36,sync,return_routing,not attributed,210,21.0,4.1,508.3
+36,sync,return_scheduling,batch durations and order,210,18.3,32.3,56.8
+36,sync,return_scheduling,assign batches to AODs,210,33.5,59.0,56.8
+36,sync,return_scheduling,not attributed,210,4.9,8.7,56.8
+36,sync,teleport_assignment,input grouping / expansion,406,119.4,11.4,1050.1
+36,sync,teleport_assignment,cost matrix fill,406,96.7,9.2,1050.1
+36,sync,teleport_assignment,solver: transpose,406,0.0,0.0,1050.1
+36,sync,teleport_assignment,solver: reset buffers,406,33.7,3.2,1050.1
+36,sync,teleport_assignment,solver: greedy start,406,80.3,7.6,1050.1
+36,sync,teleport_assignment,solver: augmenting-path search,406,71.3,6.8,1050.1
+36,sync,teleport_assignment,solver: dual update and augmentation,406,18.1,1.7,1050.1
+36,sync,teleport_assignment,solver: write matching,406,19.7,1.9,1050.1
+36,sync,teleport_assignment,apply / write result,406,3.1,0.3,1050.1
+36,sync,teleport_assignment,refinement: copy matching and coordinates,406,135.3,12.9,1050.1
+36,sync,teleport_assignment,refinement: index row pairs,406,60.5,5.8,1050.1
+36,sync,teleport_assignment,refinement: sweeps over row pairs,406,320.3,30.5,1050.1
+36,sync,teleport_assignment,refinement: left-to-right re-pairing,406,68.2,6.5,1050.1
+36,sync,teleport_assignment,not attributed,406,23.5,2.2,1050.1
+36,tcult,cult_redistribution,input grouping / expansion,2934,25.7,25.8,99.4
+36,tcult,cult_redistribution,cost matrix fill,2934,16.0,16.1,99.4
+36,tcult,cult_redistribution,solver: transpose,2934,0.0,0.0,99.4
+36,tcult,cult_redistribution,solver: reset buffers,2934,14.8,14.9,99.4
+36,tcult,cult_redistribution,solver: greedy start,2934,17.5,17.6,99.4
+36,tcult,cult_redistribution,solver: augmenting-path search,2934,5.1,5.2,99.4
+36,tcult,cult_redistribution,solver: dual update and augmentation,2934,1.6,1.6,99.4
+36,tcult,cult_redistribution,solver: write matching,2934,8.5,8.6,99.4
+36,tcult,cult_redistribution,apply / write result,2934,1.5,1.5,99.4
+36,tcult,cult_redistribution,not attributed,2934,8.6,8.7,99.4
+36,tcult,cult_rematerialization,whole kernel,4150,17.9,82.9,21.6
+36,tcult,cult_rematerialization,not attributed,4150,3.7,17.1,21.6
+36,tcult,cult_teleport_assignment,cost matrix fill,4358,115.1,10.0,1152.3
+36,tcult,cult_teleport_assignment,solver: transpose,4358,0.0,0.0,1152.3
+36,tcult,cult_teleport_assignment,solver: reset buffers,4358,18.4,1.6,1152.3
+36,tcult,cult_teleport_assignment,solver: greedy start,4358,98.2,8.5,1152.3
+36,tcult,cult_teleport_assignment,solver: augmenting-path search,4358,112.6,9.8,1152.3
+36,tcult,cult_teleport_assignment,solver: dual update and augmentation,4358,24.9,2.2,1152.3
+36,tcult,cult_teleport_assignment,solver: write matching,4358,16.9,1.5,1152.3
+36,tcult,cult_teleport_assignment,apply / write result,4358,1.9,0.2,1152.3
+36,tcult,cult_teleport_assignment,refinement: copy matching and coordinates,4358,104.9,9.1,1152.3
+36,tcult,cult_teleport_assignment,refinement: index row pairs,4358,61.7,5.4,1152.3
+36,tcult,cult_teleport_assignment,refinement: sweeps over row pairs,4358,503.6,43.7,1152.3
+36,tcult,cult_teleport_assignment,refinement: left-to-right re-pairing,4358,72.8,6.3,1152.3
+36,tcult,cult_teleport_assignment,not attributed,4358,21.2,1.8,1152.3
+36,tcult,forward_routing,partition moves by row pair,4150,22.0,16.3,135.2
+36,tcult,forward_routing,sort and rank moves of a row pair,4150,55.9,41.3,135.2
+36,tcult,forward_routing,chain decomposition,4150,15.9,11.7,135.2
+36,tcult,forward_routing,build and merge batches,4150,35.4,26.2,135.2
+36,tcult,forward_routing,not attributed,4150,6.0,4.4,135.2
+36,tcult,movement_scheduling,batch durations and order,3875,21.2,50.1,42.3
+36,tcult,movement_scheduling,assign batches to AODs,3875,17.0,40.1,42.3
+36,tcult,movement_scheduling,not attributed,3875,4.1,9.8,42.3
+36,tcult,return_routing,input grouping / expansion,3875,12.3,10.8,114.5
+36,tcult,return_routing,greedy rebatching,3875,59.8,52.2,114.5
+36,tcult,return_routing,relay decomposition,3875,38.1,33.3,114.5
+36,tcult,return_routing,not attributed,3875,4.3,3.7,114.5
+36,tcult,return_scheduling,batch durations and order,3875,12.3,31.9,38.6
+36,tcult,return_scheduling,assign batches to AODs,3875,22.8,59.0,38.6
+36,tcult,return_scheduling,not attributed,3875,3.5,9.1,38.6
+36,tcult,return_selection,whole kernel,7750,27.4,86.7,31.7
+36,tcult,return_selection,not attributed,7750,4.2,13.3,31.7
+64,sync,angle_assignment,input grouping / expansion,302,44.2,0.4,9853.2
+64,sync,angle_assignment,cost matrix fill,302,1603.4,16.3,9853.2
+64,sync,angle_assignment,solver: transpose,302,0.0,0.0,9853.2
+64,sync,angle_assignment,solver: reset buffers,302,26.8,0.3,9853.2
+64,sync,angle_assignment,solver: greedy start,302,2231.2,22.6,9853.2
+64,sync,angle_assignment,solver: augmenting-path search,302,5220.6,53.0,9853.2
+64,sync,angle_assignment,solver: dual update and augmentation,302,398.3,4.0,9853.2
+64,sync,angle_assignment,solver: write matching,302,9.0,0.1,9853.2
+64,sync,angle_assignment,apply / write result,302,274.9,2.8,9853.2
+64,sync,angle_assignment,not attributed,302,44.9,0.5,9853.2
+64,sync,angle_collection,demand estimate (success-rate lookups),302,92.1,29.0,318.1
+64,sync,angle_collection,split factories among requests,302,47.1,14.8,318.1
+64,sync,angle_collection,split each budget among levels,302,173.7,54.6,318.1
+64,sync,angle_collection,not attributed,302,5.2,1.6,318.1
+64,sync,forward_routing,partition moves by row pair,375,28.1,16.4,171.6
+64,sync,forward_routing,sort and rank moves of a row pair,375,68.2,39.7,171.6
+64,sync,forward_routing,chain decomposition,375,21.2,12.3,171.6
+64,sync,forward_routing,build and merge batches,375,48.1,28.0,171.6
+64,sync,forward_routing,not attributed,375,6.0,3.5,171.6
+64,sync,movement_scheduling,batch durations and order,269,27.5,51.1,53.8
+64,sync,movement_scheduling,assign batches to AODs,269,21.8,40.4,53.8
+64,sync,movement_scheduling,not attributed,269,4.6,8.5,53.8
+64,sync,reassign,input grouping / expansion,302,25.7,6.9,375.1
+64,sync,reassign,cost matrix fill,302,153.3,40.9,375.1
+64,sync,reassign,solver: transpose,302,0.0,0.0,375.1
+64,sync,reassign,solver: reset buffers,302,7.9,2.1,375.1
+64,sync,reassign,solver: greedy start,302,110.9,29.6,375.1
+64,sync,reassign,solver: augmenting-path search,302,3.7,1.0,375.1
+64,sync,reassign,solver: dual update and augmentation,302,0.9,0.2,375.1
+64,sync,reassign,solver: write matching,302,3.8,1.0,375.1
+64,sync,reassign,apply / write result,302,59.1,15.7,375.1
+64,sync,reassign,not attributed,302,9.7,2.6,375.1
+64,sync,release,whole kernel,302,177.3,93.6,189.4
+64,sync,release,not attributed,302,12.0,6.4,189.4
+64,sync,rematerialization,whole kernel,375,53.6,90.8,59.1
+64,sync,rematerialization,not attributed,375,5.4,9.2,59.1
+64,sync,return_routing,input grouping / expansion,269,16.5,2.1,770.7
+64,sync,return_routing,cost matrix fill,269,72.3,9.4,770.7
+64,sync,return_routing,solver: transpose,269,0.0,0.0,770.7
+64,sync,return_routing,solver: reset buffers,269,17.3,2.2,770.7
+64,sync,return_routing,solver: greedy start,269,193.4,25.1,770.7
+64,sync,return_routing,solver: augmenting-path search,269,227.0,29.5,770.7
+64,sync,return_routing,solver: dual update and augmentation,269,43.0,5.6,770.7
+64,sync,return_routing,solver: write matching,269,7.3,0.9,770.7
+64,sync,return_routing,greedy rebatching,269,125.1,16.2,770.7
+64,sync,return_routing,relay decomposition,269,51.7,6.7,770.7
+64,sync,return_routing,not attributed,269,17.1,2.2,770.7
+64,sync,return_scheduling,batch durations and order,269,15.5,31.2,49.7
+64,sync,return_scheduling,assign batches to AODs,269,30.3,60.9,49.7
+64,sync,return_scheduling,not attributed,269,3.9,7.9,49.7
+64,sync,teleport_assignment,input grouping / expansion,535,124.4,8.6,1449.4
+64,sync,teleport_assignment,cost matrix fill,535,181.8,12.5,1449.4
+64,sync,teleport_assignment,solver: transpose,535,0.0,0.0,1449.4
+64,sync,teleport_assignment,solver: reset buffers,535,24.4,1.7,1449.4
+64,sync,teleport_assignment,solver: greedy start,535,159.9,11.0,1449.4
+64,sync,teleport_assignment,solver: augmenting-path search,535,117.6,8.1,1449.4
+64,sync,teleport_assignment,solver: dual update and augmentation,535,21.9,1.5,1449.4
+64,sync,teleport_assignment,solver: write matching,535,17.4,1.2,1449.4
+64,sync,teleport_assignment,apply / write result,535,2.2,0.2,1449.4
+64,sync,teleport_assignment,refinement: copy matching and coordinates,535,161.6,11.1,1449.4
+64,sync,teleport_assignment,refinement: index row pairs,535,63.2,4.4,1449.4
+64,sync,teleport_assignment,refinement: sweeps over row pairs,535,469.2,32.4,1449.4
+64,sync,teleport_assignment,refinement: left-to-right re-pairing,535,87.2,6.0,1449.4
+64,sync,teleport_assignment,not attributed,535,18.7,1.3,1449.4
+64,tcult,cult_redistribution,input grouping / expansion,3075,42.3,22.2,190.3
+64,tcult,cult_redistribution,cost matrix fill,3075,41.6,21.9,190.3
+64,tcult,cult_redistribution,solver: transpose,3075,0.0,0.0,190.3
+64,tcult,cult_redistribution,solver: reset buffers,3075,18.1,9.5,190.3
+64,tcult,cult_redistribution,solver: greedy start,3075,46.9,24.7,190.3
+64,tcult,cult_redistribution,solver: augmenting-path search,3075,12.0,6.3,190.3
+64,tcult,cult_redistribution,solver: dual update and augmentation,3075,3.4,1.8,190.3
+64,tcult,cult_redistribution,solver: write matching,3075,12.0,6.3,190.3
+64,tcult,cult_redistribution,apply / write result,3075,4.1,2.1,190.3
+64,tcult,cult_redistribution,not attributed,3075,10.0,5.2,190.3
+64,tcult,cult_rematerialization,whole kernel,4301,27.0,87.4,30.9
+64,tcult,cult_rematerialization,not attributed,4301,3.9,12.6,30.9
+64,tcult,cult_teleport_assignment,cost matrix fill,4623,364.3,10.9,3347.8
+64,tcult,cult_teleport_assignment,solver: transpose,4623,0.0,0.0,3347.8
+64,tcult,cult_teleport_assignment,solver: reset buffers,4623,21.4,0.6,3347.8
+64,tcult,cult_teleport_assignment,solver: greedy start,4623,339.1,10.1,3347.8
+64,tcult,cult_teleport_assignment,solver: augmenting-path search,4623,482.0,14.4,3347.8
+64,tcult,cult_teleport_assignment,solver: dual update and augmentation,4623,69.8,2.1,3347.8
+64,tcult,cult_teleport_assignment,solver: write matching,4623,25.9,0.8,3347.8
+64,tcult,cult_teleport_assignment,apply / write result,4623,5.3,0.2,3347.8
+64,tcult,cult_teleport_assignment,refinement: copy matching and coordinates,4623,188.5,5.6,3347.8
+64,tcult,cult_teleport_assignment,refinement: index row pairs,4623,98.5,2.9,3347.8
+64,tcult,cult_teleport_assignment,refinement: sweeps over row pairs,4623,1557.4,46.5,3347.8
+64,tcult,cult_teleport_assignment,refinement: left-to-right re-pairing,4623,162.5,4.9,3347.8
+64,tcult,cult_teleport_assignment,not attributed,4623,33.0,1.0,3347.8
+64,tcult,forward_routing,partition moves by row pair,4301,37.8,16.3,232.0
+64,tcult,forward_routing,sort and rank moves of a row pair,4301,95.5,41.2,232.0
+64,tcult,forward_routing,chain decomposition,4301,31.9,13.7,232.0
+64,tcult,forward_routing,build and merge batches,4301,60.8,26.2,232.0
+64,tcult,forward_routing,not attributed,4301,6.1,2.6,232.0
+64,tcult,movement_scheduling,batch durations and order,3717,37.1,52.3,71.0
+64,tcult,movement_scheduling,assign batches to AODs,3717,29.4,41.5,71.0
+64,tcult,movement_scheduling,not attributed,3717,4.4,6.2,71.0
+64,tcult,return_routing,input grouping / expansion,3717,20.1,9.6,208.6
+64,tcult,return_routing,greedy rebatching,3717,132.9,63.7,208.6
+64,tcult,return_routing,relay decomposition,3717,51.0,24.5,208.6
+64,tcult,return_routing,not attributed,3717,4.6,2.2,208.6
+64,tcult,return_scheduling,batch durations and order,3717,18.8,31.2,60.1
+64,tcult,return_scheduling,assign batches to AODs,3717,37.6,62.6,60.1
+64,tcult,return_scheduling,not attributed,3717,3.7,6.1,60.1
+64,tcult,return_selection,whole kernel,7434,43.8,90.9,48.2
+64,tcult,return_selection,not attributed,7434,4.4,9.1,48.2
+100,sync,angle_assignment,input grouping / expansion,318,70.6,0.2,28568.1
+100,sync,angle_assignment,cost matrix fill,318,3686.2,12.9,28568.1
+100,sync,angle_assignment,solver: transpose,318,0.0,0.0,28568.1
+100,sync,angle_assignment,solver: reset buffers,318,37.1,0.1,28568.1
+100,sync,angle_assignment,solver: greedy start,318,5214.2,18.3,28568.1
+100,sync,angle_assignment,solver: augmenting-path search,318,18150.0,63.5,28568.1
+100,sync,angle_assignment,solver: dual update and augmentation,318,909.7,3.2,28568.1
+100,sync,angle_assignment,solver: write matching,318,13.1,0.0,28568.1
+100,sync,angle_assignment,apply / write result,318,422.4,1.5,28568.1
+100,sync,angle_assignment,not attributed,318,64.8,0.2,28568.1
+100,sync,angle_collection,demand estimate (success-rate lookups),318,114.4,28.5,401.8
+100,sync,angle_collection,split factories among requests,318,57.2,14.2,401.8
+100,sync,angle_collection,split each budget among levels,318,225.2,56.1,401.8
+100,sync,angle_collection,not attributed,318,4.9,1.2,401.8
+100,sync,forward_routing,partition moves by row pair,415,34.2,16.9,202.3
+100,sync,forward_routing,sort and rank moves of a row pair,415,81.9,40.5,202.3
+100,sync,forward_routing,chain decomposition,415,23.1,11.4,202.3
+100,sync,forward_routing,build and merge batches,415,57.5,28.4,202.3
+100,sync,forward_routing,not attributed,415,5.6,2.8,202.3
+100,sync,movement_scheduling,batch durations and order,294,37.0,53.1,69.6
+100,sync,movement_scheduling,assign batches to AODs,294,28.2,40.5,69.6
+100,sync,movement_scheduling,not attributed,294,4.4,6.4,69.6
+100,sync,reassign,input grouping / expansion,318,39.6,6.4,619.2
+100,sync,reassign,cost matrix fill,318,259.6,41.9,619.2
+100,sync,reassign,solver: transpose,318,0.0,0.0,619.2
+100,sync,reassign,solver: reset buffers,318,8.1,1.3,619.2
+100,sync,reassign,solver: greedy start,318,212.8,34.4,619.2
+100,sync,reassign,solver: augmenting-path search,318,2.5,0.4,619.2
+100,sync,reassign,solver: dual update and augmentation,318,0.7,0.1,619.2
+100,sync,reassign,solver: write matching,318,4.6,0.7,619.2
+100,sync,reassign,apply / write result,318,81.6,13.2,619.2
+100,sync,reassign,not attributed,318,9.6,1.6,619.2
+100,sync,release,whole kernel,318,223.3,98.3,227.2
+100,sync,release,not attributed,318,3.9,1.7,227.2
+100,sync,rematerialization,whole kernel,415,68.0,93.1,73.0
+100,sync,rematerialization,not attributed,415,5.0,6.9,73.0
+100,sync,return_routing,input grouping / expansion,294,19.1,1.3,1457.5
+100,sync,return_routing,cost matrix fill,294,136.1,9.3,1457.5
+100,sync,return_routing,solver: transpose,294,0.0,0.0,1457.5
+100,sync,return_routing,solver: reset buffers,294,17.4,1.2,1457.5
+100,sync,return_routing,solver: greedy start,294,379.4,26.0,1457.5
+100,sync,return_routing,solver: augmenting-path search,294,526.4,36.1,1457.5
+100,sync,return_routing,solver: dual update and augmentation,294,73.8,5.1,1457.5
+100,sync,return_routing,solver: write matching,294,6.6,0.5,1457.5
+100,sync,return_routing,greedy rebatching,294,209.3,14.4,1457.5
+100,sync,return_routing,relay decomposition,294,70.1,4.8,1457.5
+100,sync,return_routing,not attributed,294,19.4,1.3,1457.5
+100,sync,return_scheduling,batch durations and order,294,18.1,31.2,58.1
+100,sync,return_scheduling,assign batches to AODs,294,35.7,61.4,58.1
+100,sync,return_scheduling,not attributed,294,4.3,7.4,58.1
+100,sync,teleport_assignment,input grouping / expansion,576,164.3,6.6,2498.7
+100,sync,teleport_assignment,cost matrix fill,576,344.3,13.8,2498.7
+100,sync,teleport_assignment,solver: transpose,576,0.0,0.0,2498.7
+100,sync,teleport_assignment,solver: reset buffers,576,25.9,1.0,2498.7
+100,sync,teleport_assignment,solver: greedy start,576,305.5,12.2,2498.7
+100,sync,teleport_assignment,solver: augmenting-path search,576,272.7,10.9,2498.7
+100,sync,teleport_assignment,solver: dual update and augmentation,576,38.4,1.5,2498.7
+100,sync,teleport_assignment,solver: write matching,576,19.9,0.8,2498.7
+100,sync,teleport_assignment,apply / write result,576,3.0,0.1,2498.7
+100,sync,teleport_assignment,refinement: copy matching and coordinates,576,223.3,8.9,2498.7
+100,sync,teleport_assignment,refinement: index row pairs,576,82.0,3.3,2498.7
+100,sync,teleport_assignment,refinement: sweeps over row pairs,576,864.8,34.6,2498.7
+100,sync,teleport_assignment,refinement: left-to-right re-pairing,576,134.3,5.4,2498.7
+100,sync,teleport_assignment,not attributed,576,20.4,0.8,2498.7
+100,tcult,cult_redistribution,input grouping / expansion,3187,63.1,18.2,347.1
+100,tcult,cult_redistribution,cost matrix fill,3187,91.8,26.5,347.1
+100,tcult,cult_redistribution,solver: transpose,3187,0.0,0.0,347.1
+100,tcult,cult_redistribution,solver: reset buffers,3187,19.6,5.6,347.1
+100,tcult,cult_redistribution,solver: greedy start,3187,108.2,31.2,347.1
+100,tcult,cult_redistribution,solver: augmenting-path search,3187,23.9,6.9,347.1
+100,tcult,cult_redistribution,solver: dual update and augmentation,3187,6.1,1.7,347.1
+100,tcult,cult_redistribution,solver: write matching,3187,15.7,4.5,347.1
+100,tcult,cult_redistribution,apply / write result,3187,7.4,2.1,347.1
+100,tcult,cult_redistribution,not attributed,3187,11.2,3.2,347.1
+100,tcult,cult_rematerialization,whole kernel,4300,39.5,91.0,43.4
+100,tcult,cult_rematerialization,not attributed,4300,3.9,9.0,43.4
+100,tcult,cult_teleport_assignment,cost matrix fill,4783,920.8,11.5,8032.1
+100,tcult,cult_teleport_assignment,solver: transpose,4783,0.0,0.0,8032.1
+100,tcult,cult_teleport_assignment,solver: reset buffers,4783,25.1,0.3,8032.1
+100,tcult,cult_teleport_assignment,solver: greedy start,4783,924.7,11.5,8032.1
+100,tcult,cult_teleport_assignment,solver: augmenting-path search,4783,1585.8,19.7,8032.1
+100,tcult,cult_teleport_assignment,solver: dual update and augmentation,4783,161.6,2.0,8032.1
+100,tcult,cult_teleport_assignment,solver: write matching,4783,39.2,0.5,8032.1
+100,tcult,cult_teleport_assignment,apply / write result,4783,8.9,0.1,8032.1
+100,tcult,cult_teleport_assignment,refinement: copy matching and coordinates,4783,298.3,3.7,8032.1
+100,tcult,cult_teleport_assignment,refinement: index row pairs,4783,142.8,1.8,8032.1
+100,tcult,cult_teleport_assignment,refinement: sweeps over row pairs,4783,3535.6,44.0,8032.1
+100,tcult,cult_teleport_assignment,refinement: left-to-right re-pairing,4783,336.5,4.2,8032.1
+100,tcult,cult_teleport_assignment,not attributed,4783,52.8,0.7,8032.1
+100,tcult,forward_routing,partition moves by row pair,4300,59.3,16.6,356.5
+100,tcult,forward_routing,sort and rank moves of a row pair,4300,147.5,41.4,356.5
+100,tcult,forward_routing,chain decomposition,4300,51.5,14.4,356.5
+100,tcult,forward_routing,build and merge batches,4300,92.0,25.8,356.5
+100,tcult,forward_routing,not attributed,4300,6.2,1.7,356.5
+100,tcult,movement_scheduling,batch durations and order,3444,59.4,53.7,110.6
+100,tcult,movement_scheduling,assign batches to AODs,3444,46.4,41.9,110.6
+100,tcult,movement_scheduling,not attributed,3444,4.8,4.3,110.6
+100,tcult,return_routing,input grouping / expansion,3444,31.1,7.7,406.6
+100,tcult,return_routing,greedy rebatching,3444,290.9,71.5,406.6
+100,tcult,return_routing,relay decomposition,3444,79.9,19.7,406.6
+100,tcult,return_routing,not attributed,3444,4.7,1.2,406.6
+100,tcult,return_scheduling,batch durations and order,3444,27.9,31.3,89.1
+100,tcult,return_scheduling,assign batches to AODs,3444,57.4,64.4,89.1
+100,tcult,return_scheduling,not attributed,3444,3.8,4.3,89.1
+100,tcult,return_selection,whole kernel,6888,63.5,93.1,68.3
+100,tcult,return_selection,not attributed,6888,4.7,6.9,68.3
+144,sync,angle_assignment,input grouping / expansion,338,99.1,0.1,72707.3
+144,sync,angle_assignment,cost matrix fill,338,7889.0,10.9,72707.3
+144,sync,angle_assignment,solver: transpose,338,0.0,0.0,72707.3
+144,sync,angle_assignment,solver: reset buffers,338,48.1,0.1,72707.3
+144,sync,angle_assignment,solver: greedy start,338,10747.6,14.8,72707.3
+144,sync,angle_assignment,solver: augmenting-path search,338,51214.6,70.4,72707.3
+144,sync,angle_assignment,solver: dual update and augmentation,338,1970.8,2.7,72707.3
+144,sync,angle_assignment,solver: write matching,338,20.3,0.0,72707.3
+144,sync,angle_assignment,apply / write result,338,615.7,0.8,72707.3
+144,sync,angle_assignment,not attributed,338,102.1,0.1,72707.3
+144,sync,angle_collection,demand estimate (success-rate lookups),338,167.3,29.2,572.8
+144,sync,angle_collection,split factories among requests,338,79.5,13.9,572.8
+144,sync,angle_collection,split each budget among levels,338,321.0,56.0,572.8
+144,sync,angle_collection,not attributed,338,5.0,0.9,572.8
+144,sync,forward_routing,partition moves by row pair,437,49.2,17.2,286.8
+144,sync,forward_routing,sort and rank moves of a row pair,437,117.4,40.9,286.8
+144,sync,forward_routing,chain decomposition,437,34.1,11.9,286.8
+144,sync,forward_routing,build and merge batches,437,79.7,27.8,286.8
+144,sync,forward_routing,not attributed,437,6.4,2.2,286.8
+144,sync,movement_scheduling,batch durations and order,296,49.3,53.1,92.9
+144,sync,movement_scheduling,assign batches to AODs,296,39.1,42.1,92.9
+144,sync,movement_scheduling,not attributed,296,4.5,4.8,92.9
+144,sync,reassign,input grouping / expansion,338,62.3,4.2,1497.4
+144,sync,reassign,cost matrix fill,338,670.3,44.8,1497.4
+144,sync,reassign,solver: transpose,338,0.0,0.0,1497.4
+144,sync,reassign,solver: reset buffers,338,15.2,1.0,1497.4
+144,sync,reassign,solver: greedy start,338,587.9,39.3,1497.4
+144,sync,reassign,solver: augmenting-path search,338,2.2,0.2,1497.4
+144,sync,reassign,solver: dual update and augmentation,338,0.4,0.0,1497.4
+144,sync,reassign,solver: write matching,338,5.7,0.4,1497.4
+144,sync,reassign,apply / write result,338,141.6,9.5,1497.4
+144,sync,reassign,not attributed,338,11.7,0.8,1497.4
+144,sync,release,whole kernel,338,331.1,98.5,336.3
+144,sync,release,not attributed,338,5.2,1.5,336.3
+144,sync,rematerialization,whole kernel,437,91.5,95.1,96.2
+144,sync,rematerialization,not attributed,437,4.7,4.9,96.2
+144,sync,return_routing,input grouping / expansion,296,26.2,0.8,3166.0
+144,sync,return_routing,cost matrix fill,296,304.8,9.6,3166.0
+144,sync,return_routing,solver: transpose,296,0.0,0.0,3166.0
+144,sync,return_routing,solver: reset buffers,296,25.6,0.8,3166.0
+144,sync,return_routing,solver: greedy start,296,867.4,27.4,3166.0
+144,sync,return_routing,solver: augmenting-path search,296,1215.0,38.4,3166.0
+144,sync,return_routing,solver: dual update and augmentation,296,138.1,4.4,3166.0
+144,sync,return_routing,solver: write matching,296,7.6,0.2,3166.0
+144,sync,return_routing,greedy rebatching,296,453.9,14.3,3166.0
+144,sync,return_routing,relay decomposition,296,102.5,3.2,3166.0
+144,sync,return_routing,not attributed,296,24.9,0.8,3166.0
+144,sync,return_scheduling,batch durations and order,296,24.0,28.8,83.4
+144,sync,return_scheduling,assign batches to AODs,296,55.1,66.0,83.4
+144,sync,return_scheduling,not attributed,296,4.4,5.2,83.4
+144,sync,teleport_assignment,input grouping / expansion,598,234.8,4.9,4835.5
+144,sync,teleport_assignment,cost matrix fill,598,835.4,17.3,4835.5
+144,sync,teleport_assignment,solver: transpose,598,0.0,0.0,4835.5
+144,sync,teleport_assignment,solver: reset buffers,598,29.6,0.6,4835.5
+144,sync,teleport_assignment,solver: greedy start,598,758.3,15.7,4835.5
+144,sync,teleport_assignment,solver: augmenting-path search,598,534.6,11.1,4835.5
+144,sync,teleport_assignment,solver: dual update and augmentation,598,69.2,1.4,4835.5
+144,sync,teleport_assignment,solver: write matching,598,28.2,0.6,4835.5
+144,sync,teleport_assignment,apply / write result,598,5.4,0.1,4835.5
+144,sync,teleport_assignment,refinement: copy matching and coordinates,598,331.2,6.8,4835.5
+144,sync,teleport_assignment,refinement: index row pairs,598,116.8,2.4,4835.5
+144,sync,teleport_assignment,refinement: sweeps over row pairs,598,1619.2,33.5,4835.5
+144,sync,teleport_assignment,refinement: left-to-right re-pairing,598,246.9,5.1,4835.5
+144,sync,teleport_assignment,not attributed,598,25.8,0.5,4835.5
+144,tcult,cult_redistribution,input grouping / expansion,3258,91.0,14.8,616.6
+144,tcult,cult_redistribution,cost matrix fill,3258,178.6,29.0,616.6
+144,tcult,cult_redistribution,solver: transpose,3258,0.0,0.0,616.6
+144,tcult,cult_redistribution,solver: reset buffers,3258,21.6,3.5,616.6
+144,tcult,cult_redistribution,solver: greedy start,3258,226.5,36.7,616.6
+144,tcult,cult_redistribution,solver: augmenting-path search,3258,45.4,7.4,616.6
+144,tcult,cult_redistribution,solver: dual update and augmentation,3258,10.8,1.8,616.6
+144,tcult,cult_redistribution,solver: write matching,3258,19.1,3.1,616.6
+144,tcult,cult_redistribution,apply / write result,3258,11.0,1.8,616.6
+144,tcult,cult_redistribution,not attributed,3258,12.7,2.1,616.6
+144,tcult,cult_rematerialization,whole kernel,4292,53.0,92.9,57.1
+144,tcult,cult_rematerialization,not attributed,4292,4.1,7.1,57.1
+144,tcult,cult_teleport_assignment,cost matrix fill,4861,2001.5,11.7,17168.9
+144,tcult,cult_teleport_assignment,solver: transpose,4861,0.0,0.0,17168.9
+144,tcult,cult_teleport_assignment,solver: reset buffers,4861,29.2,0.2,17168.9
+144,tcult,cult_teleport_assignment,solver: greedy start,4861,2075.1,12.1,17168.9
+144,tcult,cult_teleport_assignment,solver: augmenting-path search,4861,4533.7,26.4,17168.9
+144,tcult,cult_teleport_assignment,solver: dual update and augmentation,4861,330.9,1.9,17168.9
+144,tcult,cult_teleport_assignment,solver: write matching,4861,65.4,0.4,17168.9
+144,tcult,cult_teleport_assignment,apply / write result,4861,13.8,0.1,17168.9
+144,tcult,cult_teleport_assignment,refinement: copy matching and coordinates,4861,439.9,2.6,17168.9
+144,tcult,cult_teleport_assignment,refinement: index row pairs,4861,199.3,1.2,17168.9
+144,tcult,cult_teleport_assignment,refinement: sweeps over row pairs,4861,6697.1,39.0,17168.9
+144,tcult,cult_teleport_assignment,refinement: left-to-right re-pairing,4861,693.4,4.0,17168.9
+144,tcult,cult_teleport_assignment,not attributed,4861,89.6,0.5,17168.9
+144,tcult,forward_routing,partition moves by row pair,4292,87.5,17.0,514.4
+144,tcult,forward_routing,sort and rank moves of a row pair,4292,212.9,41.4,514.4
+144,tcult,forward_routing,chain decomposition,4292,76.5,14.9,514.4
+144,tcult,forward_routing,build and merge batches,4292,131.0,25.5,514.4
+144,tcult,forward_routing,not attributed,4292,6.5,1.3,514.4
+144,tcult,movement_scheduling,batch durations and order,3222,88.2,55.7,158.2
+144,tcult,movement_scheduling,assign batches to AODs,3222,64.9,41.0,158.2
+144,tcult,movement_scheduling,not attributed,3222,5.2,3.3,158.2
+144,tcult,return_routing,input grouping / expansion,3222,44.2,5.9,750.0
+144,tcult,return_routing,greedy rebatching,3222,584.6,77.9,750.0
+144,tcult,return_routing,relay decomposition,3222,116.2,15.5,750.0
+144,tcult,return_routing,not attributed,3222,5.1,0.7,750.0
+144,tcult,return_scheduling,batch durations and order,3222,39.5,31.5,125.5
+144,tcult,return_scheduling,assign batches to AODs,3222,81.9,65.3,125.5
+144,tcult,return_scheduling,not attributed,3222,4.0,3.2,125.5
+144,tcult,return_selection,whole kernel,6444,86.3,94.3,91.5
+144,tcult,return_selection,not attributed,6444,5.2,5.7,91.5
+256,sync,angle_assignment,input grouping / expansion,352,179.0,0.1,350067.4
+256,sync,angle_assignment,cost matrix fill,352,24409.6,7.0,350067.4
+256,sync,angle_assignment,solver: transpose,352,0.0,0.0,350067.4
+256,sync,angle_assignment,solver: reset buffers,352,82.2,0.0,350067.4
+256,sync,angle_assignment,solver: greedy start,352,35452.3,10.1,350067.4
+256,sync,angle_assignment,solver: augmenting-path search,352,281339.0,80.4,350067.4
+256,sync,angle_assignment,solver: dual update and augmentation,352,7167.5,2.0,350067.4
+256,sync,angle_assignment,solver: write matching,352,38.1,0.0,350067.4
+256,sync,angle_assignment,apply / write result,352,1095.3,0.3,350067.4
+256,sync,angle_assignment,not attributed,352,304.3,0.1,350067.4
+256,sync,angle_collection,demand estimate (success-rate lookups),352,283.1,29.0,976.9
+256,sync,angle_collection,split factories among requests,352,147.8,15.1,976.9
+256,sync,angle_collection,split each budget among levels,352,537.9,55.1,976.9
+256,sync,angle_collection,not attributed,352,8.2,0.8,976.9
+256,sync,forward_routing,partition moves by row pair,459,82.2,17.5,469.9
+256,sync,forward_routing,sort and rank moves of a row pair,459,189.9,40.4,469.9
+256,sync,forward_routing,chain decomposition,459,56.4,12.0,469.9
+256,sync,forward_routing,build and merge batches,459,133.7,28.4,469.9
+256,sync,forward_routing,not attributed,459,7.7,1.6,469.9
+256,sync,movement_scheduling,batch durations and order,312,77.1,54.3,142.0
+256,sync,movement_scheduling,assign batches to AODs,312,59.5,41.9,142.0
+256,sync,movement_scheduling,not attributed,312,5.3,3.7,142.0
+256,sync,reassign,input grouping / expansion,352,118.7,2.7,4465.0
+256,sync,reassign,cost matrix fill,352,2120.5,47.5,4465.0
+256,sync,reassign,solver: transpose,352,0.0,0.0,4465.0
+256,sync,reassign,solver: reset buffers,352,13.9,0.3,4465.0
+256,sync,reassign,solver: greedy start,352,1909.8,42.8,4465.0
+256,sync,reassign,solver: write matching,352,7.2,0.2,4465.0
+256,sync,reassign,apply / write result,352,275.6,6.2,4465.0
+256,sync,reassign,not attributed,352,19.3,0.4,4465.0
+256,sync,release,whole kernel,352,542.8,99.0,548.4
+256,sync,release,not attributed,352,5.6,1.0,548.4
+256,sync,rematerialization,whole kernel,459,137.7,95.8,143.7
+256,sync,rematerialization,not attributed,459,6.0,4.2,143.7
+256,sync,return_routing,input grouping / expansion,312,43.1,0.4,10696.0
+256,sync,return_routing,cost matrix fill,312,886.6,8.3,10696.0
+256,sync,return_routing,solver: transpose,312,0.0,0.0,10696.0
+256,sync,return_routing,solver: reset buffers,312,23.6,0.2,10696.0
+256,sync,return_routing,solver: greedy start,312,2678.3,25.0,10696.0
+256,sync,return_routing,solver: augmenting-path search,312,5170.5,48.3,10696.0
+256,sync,return_routing,solver: dual update and augmentation,312,392.2,3.7,10696.0
+256,sync,return_routing,solver: write matching,312,9.9,0.1,10696.0
+256,sync,return_routing,greedy rebatching,312,1269.3,11.9,10696.0
+256,sync,return_routing,relay decomposition,312,163.3,1.5,10696.0
+256,sync,return_routing,not attributed,312,59.2,0.6,10696.0
+256,sync,return_scheduling,batch durations and order,312,36.5,31.6,115.2
+256,sync,return_scheduling,assign batches to AODs,312,74.7,64.8,115.2
+256,sync,return_scheduling,not attributed,312,4.1,3.5,115.2
+256,sync,teleport_assignment,input grouping / expansion,628,407.9,2.9,14214.4
+256,sync,teleport_assignment,cost matrix fill,628,2566.5,18.1,14214.4
+256,sync,teleport_assignment,solver: transpose,628,0.0,0.0,14214.4
+256,sync,teleport_assignment,solver: reset buffers,628,34.7,0.2,14214.4
+256,sync,teleport_assignment,solver: greedy start,628,2420.6,17.0,14214.4
+256,sync,teleport_assignment,solver: augmenting-path search,628,2469.8,17.4,14214.4
+256,sync,teleport_assignment,solver: dual update and augmentation,628,226.7,1.6,14214.4
+256,sync,teleport_assignment,solver: write matching,628,48.1,0.3,14214.4
+256,sync,teleport_assignment,apply / write result,628,9.1,0.1,14214.4
+256,sync,teleport_assignment,refinement: copy matching and coordinates,628,579.9,4.1,14214.4
+256,sync,teleport_assignment,refinement: index row pairs,628,199.5,1.4,14214.4
+256,sync,teleport_assignment,refinement: sweeps over row pairs,628,4506.2,31.7,14214.4
+256,sync,teleport_assignment,refinement: left-to-right re-pairing,628,689.4,4.8,14214.4
+256,sync,teleport_assignment,not attributed,628,56.0,0.4,14214.4
+256,tcult,cult_redistribution,input grouping / expansion,4726,120.7,9.8,1229.8
+256,tcult,cult_redistribution,cost matrix fill,4726,385.4,31.3,1229.8
+256,tcult,cult_redistribution,solver: transpose,4726,0.0,0.0,1229.8
+256,tcult,cult_redistribution,solver: reset buffers,4726,22.3,1.8,1229.8
+256,tcult,cult_redistribution,solver: greedy start,4726,540.7,44.0,1229.8
+256,tcult,cult_redistribution,solver: augmenting-path search,4726,90.2,7.3,1229.8
+256,tcult,cult_redistribution,solver: dual update and augmentation,4726,20.4,1.7,1229.8
+256,tcult,cult_redistribution,solver: write matching,4726,20.6,1.7,1229.8
+256,tcult,cult_redistribution,apply / write result,4726,14.5,1.2,1229.8
+256,tcult,cult_redistribution,not attributed,4726,15.0,1.2,1229.8
+256,tcult,cult_rematerialization,whole kernel,5528,88.3,95.2,92.7
+256,tcult,cult_rematerialization,not attributed,5528,4.4,4.8,92.7
+256,tcult,cult_teleport_assignment,cost matrix fill,6241,13058.8,21.1,61951.2
+256,tcult,cult_teleport_assignment,solver: transpose,6241,0.0,0.0,61951.2
+256,tcult,cult_teleport_assignment,solver: reset buffers,6241,50.2,0.1,61951.2
+256,tcult,cult_teleport_assignment,solver: greedy start,6241,12550.1,20.3,61951.2
+256,tcult,cult_teleport_assignment,solver: augmenting-path search,6241,18001.9,29.1,61951.2
+256,tcult,cult_teleport_assignment,solver: dual update and augmentation,6241,828.9,1.3,61951.2
+256,tcult,cult_teleport_assignment,solver: write matching,6241,219.9,0.4,61951.2
+256,tcult,cult_teleport_assignment,apply / write result,6241,37.6,0.1,61951.2
+256,tcult,cult_teleport_assignment,refinement: copy matching and coordinates,6241,1041.0,1.7,61951.2
+256,tcult,cult_teleport_assignment,refinement: index row pairs,6241,467.3,0.8,61951.2
+256,tcult,cult_teleport_assignment,refinement: sweeps over row pairs,6241,12582.8,20.3,61951.2
+256,tcult,cult_teleport_assignment,refinement: left-to-right re-pairing,6241,2917.5,4.7,61951.2
+256,tcult,cult_teleport_assignment,not attributed,6241,195.2,0.3,61951.2
+256,tcult,forward_routing,partition moves by row pair,5528,205.6,18.7,1101.3
+256,tcult,forward_routing,sort and rank moves of a row pair,5528,432.6,39.3,1101.3
+256,tcult,forward_routing,chain decomposition,5528,153.0,13.9,1101.3
+256,tcult,forward_routing,build and merge batches,5528,302.6,27.5,1101.3
+256,tcult,forward_routing,not attributed,5528,7.5,0.7,1101.3
+256,tcult,movement_scheduling,batch durations and order,2789,139.0,56.4,246.6
+256,tcult,movement_scheduling,assign batches to AODs,2789,102.1,41.4,246.6
+256,tcult,movement_scheduling,not attributed,2789,5.4,2.2,246.6
+256,tcult,return_routing,input grouping / expansion,2789,72.2,2.1,3399.1
+256,tcult,return_routing,greedy rebatching,2789,3109.5,91.5,3399.1
+256,tcult,return_routing,relay decomposition,2789,205.4,6.0,3399.1
+256,tcult,return_routing,not attributed,2789,12.0,0.4,3399.1
+256,tcult,return_scheduling,batch durations and order,2789,73.7,31.5,234.3
+256,tcult,return_scheduling,assign batches to AODs,2789,156.2,66.7,234.3
+256,tcult,return_scheduling,not attributed,2789,4.4,1.9,234.3
+256,tcult,return_selection,whole kernel,5578,141.4,96.2,146.9
+256,tcult,return_selection,not attributed,5578,5.6,3.8,146.9
+400,sync,angle_assignment,input grouping / expansion,377,288.5,0.0,1101463.0
+400,sync,angle_assignment,cost matrix fill,377,58488.4,5.3,1101463.0
+400,sync,angle_assignment,solver: transpose,377,0.0,0.0,1101463.0
+400,sync,angle_assignment,solver: reset buffers,377,128.5,0.0,1101463.0
+400,sync,angle_assignment,solver: greedy start,377,85923.3,7.8,1101463.0
+400,sync,angle_assignment,solver: augmenting-path search,377,936938.3,85.1,1101463.0
+400,sync,angle_assignment,solver: dual update and augmentation,377,17364.4,1.6,1101463.0
+400,sync,angle_assignment,solver: write matching,377,65.0,0.0,1101463.0
+400,sync,angle_assignment,apply / write result,377,1769.4,0.2,1101463.0
+400,sync,angle_assignment,not attributed,377,497.4,0.0,1101463.0
+400,sync,angle_collection,demand estimate (success-rate lookups),377,432.5,29.1,1488.4
+400,sync,angle_collection,split factories among requests,377,236.4,15.9,1488.4
+400,sync,angle_collection,split each budget among levels,377,813.9,54.7,1488.4
+400,sync,angle_collection,not attributed,377,5.7,0.4,1488.4
+400,sync,forward_routing,partition moves by row pair,483,126.0,17.8,708.7
+400,sync,forward_routing,sort and rank moves of a row pair,483,288.2,40.7,708.7
+400,sync,forward_routing,chain decomposition,483,86.9,12.3,708.7
+400,sync,forward_routing,build and merge batches,483,199.5,28.1,708.7
+400,sync,forward_routing,not attributed,483,8.1,1.1,708.7
+400,sync,movement_scheduling,batch durations and order,332,108.8,56.2,193.5
+400,sync,movement_scheduling,assign batches to AODs,332,79.4,41.1,193.5
+400,sync,movement_scheduling,not attributed,332,5.3,2.7,193.5
+400,sync,reassign,input grouping / expansion,377,194.5,1.8,10811.6
+400,sync,reassign,cost matrix fill,377,5312.8,49.1,10811.6
+400,sync,reassign,solver: transpose,377,0.0,0.0,10811.6
+400,sync,reassign,solver: reset buffers,377,17.9,0.2,10811.6
+400,sync,reassign,solver: greedy start,377,4766.9,44.1,10811.6
+400,sync,reassign,solver: write matching,377,10.4,0.1,10811.6
+400,sync,reassign,apply / write result,377,472.0,4.4,10811.6
+400,sync,reassign,not attributed,377,37.1,0.3,10811.6
+400,sync,release,whole kernel,377,843.5,99.2,850.0
+400,sync,release,not attributed,377,6.5,0.8,850.0
+400,sync,rematerialization,whole kernel,483,195.4,96.9,201.6
+400,sync,rematerialization,not attributed,483,6.2,3.1,201.6
+400,sync,return_routing,input grouping / expansion,332,73.3,0.3,24071.4
+400,sync,return_routing,cost matrix fill,332,2036.1,8.5,24071.4
+400,sync,return_routing,solver: transpose,332,0.0,0.0,24071.4
+400,sync,return_routing,solver: reset buffers,332,28.8,0.1,24071.4
+400,sync,return_routing,solver: greedy start,332,6144.8,25.5,24071.4
+400,sync,return_routing,solver: augmenting-path search,332,11707.3,48.6,24071.4
+400,sync,return_routing,solver: dual update and augmentation,332,831.9,3.5,24071.4
+400,sync,return_routing,solver: write matching,332,11.7,0.0,24071.4
+400,sync,return_routing,greedy rebatching,332,2902.3,12.1,24071.4
+400,sync,return_routing,relay decomposition,332,241.3,1.0,24071.4
+400,sync,return_routing,not attributed,332,94.0,0.4,24071.4
+400,sync,return_scheduling,batch durations and order,332,56.2,33.6,167.0
+400,sync,return_scheduling,assign batches to AODs,332,106.4,63.7,167.0
+400,sync,return_scheduling,not attributed,332,4.4,2.6,167.0
+400,sync,teleport_assignment,input grouping / expansion,673,650.3,2.1,30699.0
+400,sync,teleport_assignment,cost matrix fill,673,6152.1,20.0,30699.0
+400,sync,teleport_assignment,solver: transpose,673,0.0,0.0,30699.0
+400,sync,teleport_assignment,solver: reset buffers,673,41.9,0.1,30699.0
+400,sync,teleport_assignment,solver: greedy start,673,5916.1,19.3,30699.0
+400,sync,teleport_assignment,solver: augmenting-path search,673,5120.5,16.7,30699.0
+400,sync,teleport_assignment,solver: dual update and augmentation,673,506.6,1.7,30699.0
+400,sync,teleport_assignment,solver: write matching,673,79.5,0.3,30699.0
+400,sync,teleport_assignment,apply / write result,673,14.0,0.0,30699.0
+400,sync,teleport_assignment,refinement: copy matching and coordinates,673,900.8,2.9,30699.0
+400,sync,teleport_assignment,refinement: index row pairs,673,309.8,1.0,30699.0
+400,sync,teleport_assignment,refinement: sweeps over row pairs,673,9420.0,30.7,30699.0
+400,sync,teleport_assignment,refinement: left-to-right re-pairing,673,1499.9,4.9,30699.0
+400,sync,teleport_assignment,not attributed,673,87.4,0.3,30699.0
+400,tcult,cult_redistribution,input grouping / expansion,5087,183.7,6.9,2661.5
+400,tcult,cult_redistribution,cost matrix fill,5087,879.0,33.0,2661.5
+400,tcult,cult_redistribution,solver: transpose,5087,0.0,0.0,2661.5
+400,tcult,cult_redistribution,solver: reset buffers,5087,26.6,1.0,2661.5
+400,tcult,cult_redistribution,solver: greedy start,5087,1262.5,47.4,2661.5
+400,tcult,cult_redistribution,solver: augmenting-path search,5087,194.3,7.3,2661.5
+400,tcult,cult_redistribution,solver: dual update and augmentation,5087,41.1,1.5,2661.5
+400,tcult,cult_redistribution,solver: write matching,5087,29.7,1.1,2661.5
+400,tcult,cult_redistribution,apply / write result,5087,21.6,0.8,2661.5
+400,tcult,cult_redistribution,not attributed,5087,23.0,0.9,2661.5
+400,tcult,cult_rematerialization,whole kernel,5649,132.7,96.6,137.5
+400,tcult,cult_rematerialization,not attributed,5649,4.7,3.4,137.5
+400,tcult,cult_teleport_assignment,cost matrix fill,6380,34584.6,23.5,147060.2
+400,tcult,cult_teleport_assignment,solver: transpose,6380,0.0,0.0,147060.2
+400,tcult,cult_teleport_assignment,solver: reset buffers,6380,86.2,0.1,147060.2
+400,tcult,cult_teleport_assignment,solver: greedy start,6380,33090.3,22.5,147060.2
+400,tcult,cult_teleport_assignment,solver: augmenting-path search,6380,43172.9,29.4,147060.2
+400,tcult,cult_teleport_assignment,solver: dual update and augmentation,6380,1621.9,1.1,147060.2
+400,tcult,cult_teleport_assignment,solver: write matching,6380,348.8,0.2,147060.2
+400,tcult,cult_teleport_assignment,apply / write result,6380,65.0,0.0,147060.2
+400,tcult,cult_teleport_assignment,refinement: copy matching and coordinates,6380,1712.1,1.2,147060.2
+400,tcult,cult_teleport_assignment,refinement: index row pairs,6380,776.7,0.5,147060.2
+400,tcult,cult_teleport_assignment,refinement: sweeps over row pairs,6380,24718.5,16.8,147060.2
+400,tcult,cult_teleport_assignment,refinement: left-to-right re-pairing,6380,6599.6,4.5,147060.2
+400,tcult,cult_teleport_assignment,not attributed,6380,283.6,0.2,147060.2
+400,tcult,forward_routing,partition moves by row pair,5649,331.1,19.2,1728.0
+400,tcult,forward_routing,sort and rank moves of a row pair,5649,661.8,38.3,1728.0
+400,tcult,forward_routing,chain decomposition,5649,239.7,13.9,1728.0
+400,tcult,forward_routing,build and merge batches,5649,485.8,28.1,1728.0
+400,tcult,forward_routing,not attributed,5649,9.7,0.6,1728.0
+400,tcult,movement_scheduling,batch durations and order,2569,213.4,59.4,359.5
+400,tcult,movement_scheduling,assign batches to AODs,2569,139.9,38.9,359.5
+400,tcult,movement_scheduling,not attributed,2569,6.2,1.7,359.5
+400,tcult,return_routing,input grouping / expansion,2569,115.7,1.3,9019.1
+400,tcult,return_routing,greedy rebatching,2569,8554.6,94.9,9019.1
+400,tcult,return_routing,relay decomposition,2569,322.9,3.6,9019.1
+400,tcult,return_routing,not attributed,2569,25.9,0.3,9019.1
+400,tcult,return_scheduling,batch durations and order,2569,119.0,31.5,377.9
+400,tcult,return_scheduling,assign batches to AODs,2569,254.2,67.3,377.9
+400,tcult,return_scheduling,not attributed,2569,4.7,1.3,377.9
+400,tcult,return_selection,whole kernel,5138,209.7,96.9,216.4
+400,tcult,return_selection,not attributed,5138,6.7,3.1,216.4
+512,sync,angle_assignment,input grouping / expansion,413,364.7,0.0,2004159.9
+512,sync,angle_assignment,cost matrix fill,413,95780.9,4.8,2004159.9
+512,sync,angle_assignment,solver: transpose,413,0.0,0.0,2004159.9
+512,sync,angle_assignment,solver: reset buffers,413,177.8,0.0,2004159.9
+512,sync,angle_assignment,solver: greedy start,413,140891.5,7.0,2004159.9
+512,sync,angle_assignment,solver: augmenting-path search,413,1736140.0,86.6,2004159.9
+512,sync,angle_assignment,solver: dual update and augmentation,413,27851.4,1.4,2004159.9
+512,sync,angle_assignment,solver: write matching,413,84.6,0.0,2004159.9
+512,sync,angle_assignment,apply / write result,413,2266.7,0.1,2004159.9
+512,sync,angle_assignment,not attributed,413,602.2,0.0,2004159.9
+512,sync,angle_collection,demand estimate (success-rate lookups),413,514.3,29.3,1752.8
+512,sync,angle_collection,split factories among requests,413,266.6,15.2,1752.8
+512,sync,angle_collection,split each budget among levels,413,965.6,55.1,1752.8
+512,sync,angle_collection,not attributed,413,6.2,0.4,1752.8
+512,sync,forward_routing,partition moves by row pair,495,161.4,17.4,928.8
+512,sync,forward_routing,sort and rank moves of a row pair,495,382.9,41.2,928.8
+512,sync,forward_routing,chain decomposition,495,102.2,11.0,928.8
+512,sync,forward_routing,build and merge batches,495,274.6,29.6,928.8
+512,sync,forward_routing,not attributed,495,7.8,0.8,928.8
+512,sync,movement_scheduling,batch durations and order,359,132.3,55.8,237.1
+512,sync,movement_scheduling,assign batches to AODs,359,99.9,42.1,237.1
+512,sync,movement_scheduling,not attributed,359,5.0,2.1,237.1
+512,sync,reassign,input grouping / expansion,413,246.7,1.4,17890.4
+512,sync,reassign,cost matrix fill,413,8848.3,49.5,17890.4
+512,sync,reassign,solver: transpose,413,0.0,0.0,17890.4
+512,sync,reassign,solver: reset buffers,413,21.9,0.1,17890.4
+512,sync,reassign,solver: greedy start,413,8093.9,45.2,17890.4
+512,sync,reassign,solver: write matching,413,12.5,0.1,17890.4
+512,sync,reassign,apply / write result,413,617.6,3.5,17890.4
+512,sync,reassign,not attributed,413,49.5,0.3,17890.4
+512,sync,release,whole kernel,413,1034.3,99.4,1040.4
+512,sync,release,not attributed,413,6.1,0.6,1040.4
+512,sync,rematerialization,whole kernel,495,260.2,97.5,266.8
+512,sync,rematerialization,not attributed,495,6.6,2.5,266.8
+512,sync,return_routing,input grouping / expansion,359,82.6,0.2,34732.0
+512,sync,return_routing,cost matrix fill,359,3090.8,8.9,34732.0
+512,sync,return_routing,solver: transpose,359,0.0,0.0,34732.0
+512,sync,return_routing,solver: reset buffers,359,33.6,0.1,34732.0
+512,sync,return_routing,solver: greedy start,359,9285.9,26.7,34732.0
+512,sync,return_routing,solver: augmenting-path search,359,16490.8,47.5,34732.0
+512,sync,return_routing,solver: dual update and augmentation,359,1162.5,3.3,34732.0
+512,sync,return_routing,solver: write matching,359,13.3,0.0,34732.0
+512,sync,return_routing,greedy rebatching,359,4175.6,12.0,34732.0
+512,sync,return_routing,relay decomposition,359,297.1,0.9,34732.0
+512,sync,return_routing,not attributed,359,99.9,0.3,34732.0
+512,sync,return_scheduling,batch durations and order,359,58.1,31.5,184.1
+512,sync,return_scheduling,assign batches to AODs,359,122.0,66.3,184.1
+512,sync,return_scheduling,not attributed,359,4.0,2.2,184.1
+512,sync,teleport_assignment,input grouping / expansion,736,813.1,1.6,50444.2
+512,sync,teleport_assignment,cost matrix fill,736,9797.8,19.4,50444.2
+512,sync,teleport_assignment,solver: transpose,736,0.0,0.0,50444.2
+512,sync,teleport_assignment,solver: reset buffers,736,47.7,0.1,50444.2
+512,sync,teleport_assignment,solver: greedy start,736,9546.9,18.9,50444.2
+512,sync,teleport_assignment,solver: augmenting-path search,736,8601.0,17.1,50444.2
+512,sync,teleport_assignment,solver: dual update and augmentation,736,763.8,1.5,50444.2
+512,sync,teleport_assignment,solver: write matching,736,96.4,0.2,50444.2
+512,sync,teleport_assignment,apply / write result,736,19.1,0.0,50444.2
+512,sync,teleport_assignment,refinement: copy matching and coordinates,736,1134.6,2.2,50444.2
+512,sync,teleport_assignment,refinement: index row pairs,736,439.6,0.9,50444.2
+512,sync,teleport_assignment,refinement: sweeps over row pairs,736,16450.3,32.6,50444.2
+512,sync,teleport_assignment,refinement: left-to-right re-pairing,736,2617.7,5.2,50444.2
+512,sync,teleport_assignment,not attributed,736,116.2,0.2,50444.2
+512,tcult,cult_redistribution,input grouping / expansion,5365,229.8,5.7,4051.2
+512,tcult,cult_redistribution,cost matrix fill,5365,1352.0,33.4,4051.2
+512,tcult,cult_redistribution,solver: transpose,5365,0.0,0.0,4051.2
+512,tcult,cult_redistribution,solver: reset buffers,5365,29.6,0.7,4051.2
+512,tcult,cult_redistribution,solver: greedy start,5365,1993.6,49.2,4051.2
+512,tcult,cult_redistribution,solver: augmenting-path search,5365,283.8,7.0,4051.2
+512,tcult,cult_redistribution,solver: dual update and augmentation,5365,61.5,1.5,4051.2
+512,tcult,cult_redistribution,solver: write matching,5365,39.7,1.0,4051.2
+512,tcult,cult_redistribution,apply / write result,5365,28.3,0.7,4051.2
+512,tcult,cult_redistribution,not attributed,5365,32.8,0.8,4051.2
+512,tcult,cult_rematerialization,whole kernel,5607,179.1,97.1,184.5
+512,tcult,cult_rematerialization,not attributed,5607,5.4,2.9,184.5
+512,tcult,cult_teleport_assignment,cost matrix fill,6509,60874.0,23.3,261008.0
+512,tcult,cult_teleport_assignment,solver: transpose,6509,0.0,0.0,261008.0
+512,tcult,cult_teleport_assignment,solver: reset buffers,6509,126.9,0.0,261008.0
+512,tcult,cult_teleport_assignment,solver: greedy start,6509,57945.3,22.2,261008.0
+512,tcult,cult_teleport_assignment,solver: augmenting-path search,6509,76397.3,29.3,261008.0
+512,tcult,cult_teleport_assignment,solver: dual update and augmentation,6509,3033.9,1.2,261008.0
+512,tcult,cult_teleport_assignment,solver: write matching,6509,569.5,0.2,261008.0
+512,tcult,cult_teleport_assignment,apply / write result,6509,89.0,0.0,261008.0
+512,tcult,cult_teleport_assignment,refinement: copy matching and coordinates,6509,2258.5,0.9,261008.0
+512,tcult,cult_teleport_assignment,refinement: index row pairs,6509,1182.6,0.5,261008.0
+512,tcult,cult_teleport_assignment,refinement: sweeps over row pairs,6509,44915.6,17.2,261008.0
+512,tcult,cult_teleport_assignment,refinement: left-to-right re-pairing,6509,13309.7,5.1,261008.0
+512,tcult,cult_teleport_assignment,not attributed,6509,305.7,0.1,261008.0
+512,tcult,forward_routing,partition moves by row pair,5607,463.9,19.0,2444.7
+512,tcult,forward_routing,sort and rank moves of a row pair,5607,934.6,38.2,2444.7
+512,tcult,forward_routing,chain decomposition,5607,320.7,13.1,2444.7
+512,tcult,forward_routing,build and merge batches,5607,710.9,29.1,2444.7
+512,tcult,forward_routing,not attributed,5607,14.5,0.6,2444.7
+512,tcult,movement_scheduling,batch durations and order,2346,296.9,56.4,526.4
+512,tcult,movement_scheduling,assign batches to AODs,2346,223.7,42.5,526.4
+512,tcult,movement_scheduling,not attributed,2346,5.8,1.1,526.4
+512,tcult,return_routing,input grouping / expansion,2346,181.2,1.1,15951.7
+512,tcult,return_routing,greedy rebatching,2346,15300.5,95.9,15951.7
+512,tcult,return_routing,relay decomposition,2346,428.8,2.7,15951.7
+512,tcult,return_routing,not attributed,2346,41.2,0.3,15951.7
+512,tcult,return_scheduling,batch durations and order,2346,166.1,31.9,520.1
+512,tcult,return_scheduling,assign batches to AODs,2346,348.4,67.0,520.1
+512,tcult,return_scheduling,not attributed,2346,5.6,1.1,520.1
+512,tcult,return_selection,whole kernel,4692,316.4,97.7,323.9
+512,tcult,return_selection,not attributed,4692,7.5,2.3,323.9

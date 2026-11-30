@@ -73,3 +73,23 @@ def test_chain_decomposition():
 
     valid, msg = verify_chain_decomposition(perm1, perm2, chains)
     assert valid
+
+
+def test_patience_chain_decomposition_is_minimal():
+    """Patience sorting gives a valid decomposition with as few chains as the
+    max-flow reduction."""
+    import random
+
+    from src.star.rus.rus_routing.two_layer_routing import chain_decomposition_patience
+
+    rng = random.Random(0)
+    for _ in range(200):
+        n = rng.randint(1, 12)
+        perm2 = list(range(n))
+        rng.shuffle(perm2)
+        perm1 = list(range(n))
+        chains = chain_decomposition_patience(perm2)
+        valid, msg = verify_chain_decomposition(perm1, perm2, chains)
+        assert valid, msg
+        _, flow_chains = chain_decomposition_matching(perm1, perm2)
+        assert len(chains) == len(flow_chains)

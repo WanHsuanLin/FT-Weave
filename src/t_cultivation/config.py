@@ -21,12 +21,16 @@ SE_STAGE_2_BY_CODE_DISTANCE = {
 CNOT_TIME = 1
 SE_TIME = 1
 TELEPORTATION_SUCCESS_RATE = 0.5
-STAGE_1_SUCCESS_RATE = 0.30  # will be fixed
+# Check-stage and escape-stage success probabilities of MSC-5 as stated in the
+# paper (appendix B 1). Until 2026-11-23 the code used 0.30 and 0.66; the data
+# generated with those values is kept in
+# output/evaluation/cultivation_rates_0.30_0.66/.
+STAGE_1_SUCCESS_RATE = 0.25
 # Stage-2 post-selection model selected by target fidelity.
 # Keep the mapping explicit so evaluations can switch fidelity assumptions.
 STAGE_2_SUCCESS_RATE_BY_FIDELITY = {
     1e-9: 0.4,
-    1e-8: 0.66,
+    1e-8: 0.90,
 }
 DEFAULT_STAGE_2_FIDELITY_TARGET = 1e-8
 
@@ -73,6 +77,17 @@ RUS_ASSIGNMENT_CRITICAL_PATH_WEIGHT = 1.0
 # can piggy-back slightly early (x-2) onto factory SE / CNOT moments, but x is a
 # hard maximum idle gap. None = disabled.
 LOGICAL_SE_INTERVAL: int | None = None
+# Rule of resource rematerialization for holding completed T states.
+# "delay" (default, the evaluation; the STAR rule of src/star/config.py with a
+# different weight): hold when teleporting now delays the unserved qubits by
+# more than holding delays the served ones,
+#     n_unserved * T_round_trip > REMATERIALIZATION_DELAY_WEIGHT * n_served * T_round,
+# provided the previous held round has since gained a state. The weight 1.0
+# counts a held state as waiting one full cultivation round.
+# "threshold" (the evaluation before 2026-11-23): hold when the round leaves
+# qubits unserved and its round trip outlasts a cultivation round.
+REMATERIALIZATION_RULE: str = "delay"
+REMATERIALIZATION_DELAY_WEIGHT: float = 1.0
 
 
 def compute_num_subfactories(physical_size: int, stage1_resource_units: int) -> int:
@@ -103,6 +118,7 @@ def update_config(**kwargs):
     global FACTORY_PHYSICAL_SIZE, STAGE_1_RESOURCE_UNITS, SYNCHRONIZE_FACTORY_EXECUTION
     global RUS_ASSIGNMENT_CRITICAL_PATH_WEIGHT
     global LOGICAL_SE_INTERVAL
+    global REMATERIALIZATION_RULE, REMATERIALIZATION_DELAY_WEIGHT
 
     valid_keys = {
         "SE_STAGE_1",
@@ -119,6 +135,8 @@ def update_config(**kwargs):
         "SYNCHRONIZE_FACTORY_EXECUTION",
         "RUS_ASSIGNMENT_CRITICAL_PATH_WEIGHT",
         "LOGICAL_SE_INTERVAL",
+        "REMATERIALIZATION_RULE",
+        "REMATERIALIZATION_DELAY_WEIGHT",
     }
 
     # Validate keys
@@ -160,6 +178,12 @@ def update_config(**kwargs):
         ]
     if "LOGICAL_SE_INTERVAL" in kwargs:
         LOGICAL_SE_INTERVAL = kwargs["LOGICAL_SE_INTERVAL"]
+    if "REMATERIALIZATION_RULE" in kwargs:
+        if kwargs["REMATERIALIZATION_RULE"] not in ("threshold", "delay"):
+            raise ValueError("REMATERIALIZATION_RULE must be 'threshold' or 'delay'")
+        REMATERIALIZATION_RULE = kwargs["REMATERIALIZATION_RULE"]
+    if "REMATERIALIZATION_DELAY_WEIGHT" in kwargs:
+        REMATERIALIZATION_DELAY_WEIGHT = kwargs["REMATERIALIZATION_DELAY_WEIGHT"]
 
 
 def get_config():
@@ -184,6 +208,8 @@ def get_config():
         "SYNCHRONIZE_FACTORY_EXECUTION": SYNCHRONIZE_FACTORY_EXECUTION,
         "RUS_ASSIGNMENT_CRITICAL_PATH_WEIGHT": RUS_ASSIGNMENT_CRITICAL_PATH_WEIGHT,
         "LOGICAL_SE_INTERVAL": LOGICAL_SE_INTERVAL,
+        "REMATERIALIZATION_RULE": REMATERIALIZATION_RULE,
+        "REMATERIALIZATION_DELAY_WEIGHT": REMATERIALIZATION_DELAY_WEIGHT,
     }
 
 
@@ -203,4 +229,6 @@ def reset_config():
         SYNCHRONIZE_FACTORY_EXECUTION=True,
         RUS_ASSIGNMENT_CRITICAL_PATH_WEIGHT=1.0,
         LOGICAL_SE_INTERVAL=None,
+        REMATERIALIZATION_RULE="delay",
+        REMATERIALIZATION_DELAY_WEIGHT=1.0,
     )

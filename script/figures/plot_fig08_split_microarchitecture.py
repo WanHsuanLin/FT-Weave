@@ -1,13 +1,13 @@
 """Figure 8, split by microarchitecture. d = 9, linear transport.
 
-Top row: cumulative compilation strategies with one AOD. In each bar slot the
+Top row: cumulative compilation strategies with three AODs. In each bar slot the
 separate-region bar (dark) stands behind the interleaved bar (light, hatched).
-Bottom row: execution time over the number of qubits for 1, 2, 3 and 5 AODs.
-STAR: FT-Weave stage compilation (separate-region) and the full strategy
-(interleaved).
-T cultivation: the full strategy (interleaved) only.
+Bottom row: execution time on the interleaved layout over the number of qubits
+for 1, 2, 3 and 5 AODs, for two strategies, FT-Weave basic (stage compilation)
+and the full strategy, in the colors they have in the top row. The legend has
+one line per strategy with its four AOD markers side by side.
 
-Reads ``output/evaluation/raw_per_trial_qec_cycles.csv``
+Reads ``output/evaluation/ablation/raw_per_trial_qec_cycles.csv``
 (``script/evaluation_ablation.py``). Bars/points are means over trials; error bars are
 one standard deviation.
 
@@ -22,16 +22,16 @@ import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.legend_handler import HandlerTuple
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 
-DATA_DIR = "output/evaluation/revision_30seeds"
 OUT_PATH = "output/figures/fig08_split_microarchitecture_d9"
-POINTS_PATH = os.path.join(DATA_DIR, "figure_data_points", "fig08_split_data_points.csv")
+POINTS_PATH = "output/figures/data_points/fig08_split_data_points.csv"
 FONT = 24
 AXIS_DARK = "0.12"
-BAR_AOD = 1
+BAR_AOD = 3
 HATCH = "///"
 LINE_QUBITS = 100
 LINE_AODS = (1, 2, 3, 5)
@@ -47,9 +47,7 @@ LAYOUTS = [("seperate_region_row", "Separate-region"), ("col_based", "Interleave
 
 # Cumulative strategies. STAR keys:
 # (execution_policy, lookahead, skip_rus, trivial_return, decompose_move, allocation)
-FTWEAVE = "FT-Weave"
-# Name of the last cumulative strategy in the AOD panels.
-FULL = "FT-Weave + all opt."
+FTWEAVE = "FT-Weave basic"
 ASYNC = "Async. execution"
 # Strategies drawn as an outlined bar after a gap (alternatives, not steps).
 ALTERNATIVES = {ASYNC}
@@ -70,8 +68,8 @@ STAR_CONFIGS = {
     # moves, reversed return. The strategies after it add the compilation
     # techniques of Sec. IV one at a time.
     FTWEAVE: ("synchronous", False, 0, True, False, "dynamic_distance_matching"),
-    # two-level (row-first) teleportation assignment, chosen against the
-    # minimum-distance one by the AOD time of the routed forward moves
+    # routing-aware teleportation assignment: quadratic-penalty matching cost
+    # followed by the refinement against the estimated forward AOD time
     " + Routing-aware assignment": ("synchronous", False, 0, True, False, "dynamic"),
     # optimized return with move decomposition
     " + Routing opt.": ("synchronous", False, 0, False, True, "dynamic"),
@@ -101,6 +99,11 @@ plt.rcParams.update(
         "xtick.labelsize": FONT,
         "ytick.labelsize": FONT,
         "legend.fontsize": FONT - 4,
+        # Math text in the same Times face as the labels.
+        "mathtext.fontset": "custom",
+        "mathtext.rm": "Times New Roman",
+        "mathtext.it": "Times New Roman:italic",
+        "mathtext.bf": "Times New Roman:bold",
         "pdf.fonttype": 42,
     }
 )
@@ -111,9 +114,12 @@ def _shade(color: str, light: bool) -> tuple:
     return tuple(rgb + (1 - rgb) * 0.6) if light else tuple(rgb)
 
 
-def load() -> pd.DataFrame:
+RAW_PATH = "output/evaluation/ablation/raw_per_trial_qec_cycles.csv"
+
+
+def load(path: str = RAW_PATH, archs: tuple = ("star", "t_cultivation")) -> pd.DataFrame:
     """One row per (architecture, layout, strategy, n_qubits, n_aods, trial)."""
-    raw = pd.read_csv("output/evaluation/raw_per_trial_qec_cycles.csv", low_memory=False)
+    raw = pd.read_csv(path, low_memory=False)
     raw = raw[(raw["status"] == "ok") & (raw["code_distance"] == 9)].copy()
     raw["factory_allocation"] = raw["factory_allocation"].fillna("")
     out = []
@@ -121,6 +127,8 @@ def load() -> pd.DataFrame:
         ("star", STAR_KEYS, STAR_CONFIGS),
         ("t_cultivation", T_KEYS, T_CONFIGS),
     ):
+        if arch not in archs:
+            continue
         sub = raw[raw["architecture"] == arch]
         if arch == "star":
             sub = sub[sub["tmr_assignment_method"].isin(["matching", "fixed"])]
@@ -160,7 +168,7 @@ def _fmt_axis(ax, thousands: bool) -> None:
 
 def draw_bars(ax, s: pd.DataFrame, strategies: list[str], thousands: bool) -> None:
     """One bar slot per strategy: the separate-region bar (dark) stands behind
-    the interleaved bar (light, hatched), as the 1-AOD / 5-AOD bars did before.
+    the interleaved bar (light, hatched); the shorter of the two is in front.
     Alternatives follow the cumulative strategies after a gap, outlined."""
     steps = [st for st in strategies if st not in ALTERNATIVES]
     colors = strategy_colors(len(steps))
@@ -171,28 +179,37 @@ def draw_bars(ax, s: pd.DataFrame, strategies: list[str], thousands: bool) -> No
     for si, strategy in enumerate(strategies):
         alt = strategy in ALTERNATIVES
         offset = (si + (ALT_GAP if alt else 0) - (slots - 1) / 2) * width
-        tops = {}
+        rows = {
+            layout: s[(s["layout"] == layout) & (s["strategy"] == strategy)].set_index("n_qubits").loc[sizes]
+            for _, layout in LAYOUTS
+        }
+        tops = {layout: r["qec_cycles_mean"].to_numpy() for layout, r in rows.items()}
+        # The separate-region bar normally stands behind the interleaved one.
+        # Where it is the shorter of the two it is drawn in front instead, so
+        # that neither bar is hidden.
+        sep_shorter = tops["Separate-region"] < tops["Interleaved"]
+        x = np.arange(len(sizes)) + offset
         for li, (_, layout) in enumerate(LAYOUTS):
-            rows = s[(s["layout"] == layout) & (s["strategy"] == strategy)].set_index("n_qubits")
-            tops[layout] = rows.loc[sizes, "qec_cycles_mean"].to_numpy()
             style = (
                 dict(color="white", edgecolor=ORANGE, linewidth=1.6)
                 if alt
                 else dict(color=_shade(colors[si], light=li == 1), edgecolor=AXIS_DARK, linewidth=0.6)
             )
-            ax.bar(
-                np.arange(len(sizes)) + offset,
-                tops[layout],
-                width,
-                yerr=rows.loc[sizes, "qec_cycles_std"],
-                hatch=HATCH if li == 1 else None,
-                zorder=2 + li,
-                error_kw={"elinewidth": 1.0, "ecolor": AXIS_DARK, "zorder": 5},
-                **style,
-            )
-        hidden = tops["Separate-region"] < tops["Interleaved"]
-        if hidden.any():
-            raise SystemExit(f"{strategy}: separate-region bar hidden at {np.array(sizes)[hidden]}")
+            for swapped in (False, True):
+                sel = sep_shorter == swapped
+                if not sel.any():
+                    continue
+                front = (li == 1) != swapped
+                ax.bar(
+                    x[sel],
+                    tops[layout][sel],
+                    width,
+                    yerr=rows[layout]["qec_cycles_std"].to_numpy()[sel],
+                    hatch=HATCH if li == 1 else None,
+                    zorder=3 if front else 2,
+                    error_kw={"elinewidth": 1.0, "ecolor": AXIS_DARK, "zorder": 5},
+                    **style,
+                )
     ax.set_xticks(np.arange(len(sizes)), [str(n) for n in sizes])
     ax.yaxis.set_major_locator(MaxNLocator(6))
     ax.set_ylim(bottom=0)
@@ -204,38 +221,28 @@ def _aod_shade(color: str, ai: int) -> tuple:
     return tuple(rgb + (1 - rgb) * (0.7 - 0.7 * ai / (len(LINE_AODS) - 1)))
 
 
-def draw_aod_lines(ax, s: pd.DataFrame, series: list[tuple], thousands: bool) -> list:
-    """Execution time over the number of qubits; darker = more AODs. ``series``
-    is ``[(layout, strategy, color, linestyle)]``; a second entry is drawn
-    on a right-hand axis. Returns the axes used."""
-    used = [ax] + ([ax.twinx()] if len(series) > 1 else [])
-    for axis, (layout, strategy, color, ls) in zip(used, series):
-        rows = s[(s["layout"] == layout) & (s["strategy"] == strategy)]
-        sizes = sorted(rows["n_qubits"].unique())
-        for ai, n_aods in enumerate(LINE_AODS):
-            r = rows[rows["n_aods"] == n_aods].set_index("n_qubits").loc[sizes]
-            axis.errorbar(
-                np.arange(len(sizes)),
-                r["qec_cycles_mean"],
-                yerr=r["qec_cycles_std"],
-                color=_aod_shade(color, ai),
-                linestyle=ls,
-                marker="o",
-                markersize=10,
-                markeredgecolor=color,
-                markeredgewidth=1.2,
-                linewidth=2.0,
-            )
-        axis.set_xticks(np.arange(len(sizes)), [str(n) for n in sizes])
-        axis.yaxis.set_major_locator(MaxNLocator(6))
-        axis.set_ylim(bottom=0)
-        if len(series) > 1:
-            axis.tick_params(axis="y", colors=color)
-        if thousands:
-            axis.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v / 1000:g}"))
-    ax.grid(axis="y", color="0.9", linewidth=0.8)
-    ax.set_axisbelow(True)
-    return used
+def draw_aod_lines(ax, s: pd.DataFrame, layout: str, strategy: str, color: str, thousands: bool) -> None:
+    """Execution time of one strategy over the number of qubits; darker = more AODs."""
+    rows = s[(s["layout"] == layout) & (s["strategy"] == strategy)]
+    sizes = sorted(rows["n_qubits"].unique())
+    for ai, n_aods in enumerate(LINE_AODS):
+        r = rows[rows["n_aods"] == n_aods].set_index("n_qubits").loc[sizes]
+        ax.errorbar(
+            np.arange(len(sizes)),
+            r["qec_cycles_mean"],
+            yerr=r["qec_cycles_std"],
+            color=_aod_shade(color, ai),
+            linestyle="--",
+            marker="o",
+            markersize=10,
+            markeredgecolor=color,
+            markeredgewidth=1.2,
+            linewidth=2.0,
+        )
+    ax.set_xticks(np.arange(len(sizes)), [str(n) for n in sizes])
+    ax.yaxis.set_major_locator(MaxNLocator(6))
+    ax.set_ylim(bottom=0)
+    _fmt_axis(ax, thousands)
 
 
 def main() -> None:
@@ -244,7 +251,6 @@ def main() -> None:
     summary.assign(code_distance=9).to_csv(POINTS_PATH, index=False)
 
     fig, axes = plt.subplots(2, 2, figsize=(17, 12.5))
-    gray = "0.35"
     for col, (arch, title, thousands) in enumerate(
         (("star", "STAR architecture", False), ("t_cultivation", "T-state cultivation", True))
     ):
@@ -252,10 +258,14 @@ def main() -> None:
         strategies = list(CONFIGS[arch])
         steps = [st for st in strategies if st not in ALTERNATIVES]
         COLORS = strategy_colors(len(steps))
-        unit = r"QEC cycles ($\times 10^3$)" if thousands else "QEC cycles"
+        # Plain text, so that the factor is set in the font of the label.
+        unit = "QEC cycles (\u00d710\u00b3)" if thousands else "QEC cycles"
         top, bottom = axes[0, col], axes[1, col]
         draw_bars(top, s, strategies, thousands)
-        top.set_title(f"{title}\nCompilation strategies ({BAR_AOD} AOD)", fontsize=FONT)
+        top.set_title(
+            f"{title}\nCompilation strategies ({BAR_AOD} AOD{'s' if BAR_AOD > 1 else ''})",
+            fontsize=FONT,
+        )
         top.set_ylabel(unit, color=AXIS_DARK)
         layout_legend = top.legend(
             handles=[
@@ -279,40 +289,30 @@ def main() -> None:
             handletextpad=0.4,
             fontsize=FONT - 6,
         )
-        last = len(steps) - 1
-        # STAR: FT-Weave stage compilation (separate-region) against the full strategy
-        # (interleaved). T cultivation: the full strategy only.
-        series = [("Interleaved", strategies[last], COLORS[last], "--")]
-        names = [FULL]
-        if arch == "star":
-            series.insert(0, ("Separate-region", strategies[1], COLORS[1], "-"))
-            names.insert(0, FTWEAVE)
-        used = draw_aod_lines(bottom, s, series, thousands)
-        bottom.set_title("AOD comparison", fontsize=FONT)
+        # The full strategy on the interleaved layout, for both architectures.
+        full_color = COLORS[len(steps) - 1]
+        draw_aod_lines(bottom, s, "Interleaved", steps[1], COLORS[1], thousands)
+        draw_aod_lines(bottom, s, "Interleaved", steps[-1], full_color, thousands)
+        bottom.set_title("AOD comparison (interleaved)", fontsize=FONT)
         bottom.set_xlabel("Number of logical qubits (= number of factories)", color=AXIS_DARK)
-        if len(series) > 1:
-            bottom.set_ylabel(f"{unit}\n{names[0]}", color=series[0][2])
-            used[1].set_ylabel(FULL, color=series[1][2])
-        else:
-            bottom.set_ylabel(unit, color=AXIS_DARK)
-        # Legend as in figure 8: one row per strategy with its AOD shades; the
-        # strategy name is dropped when there is only one.
-        handles, labels = [], []
-        if len(series) > 1:
-            handles = [Line2D([], [], color=c, linestyle=ls, marker="o", linewidth=2) for _, _, c, ls in series]
-            labels = list(names)
-        for ai, n_aods in enumerate(LINE_AODS):
-            for _, _, color, ls in series:
-                handles.append(
-                    Line2D([], [], color=_aod_shade(color, ai), marker="o", markersize=10,
-                           linestyle="" if len(series) > 1 else ls, linewidth=2.0,
-                           markeredgecolor=color, markeredgewidth=1.2)
-                )
-                labels.append(str(n_aods))
+        bottom.set_ylabel(unit, color=AXIS_DARK)
+
+        def aod_handles(color):
+            return [
+                Line2D([], [], color=_aod_shade(color, ai), marker="o", markersize=10,
+                       linestyle="--", linewidth=2.0, markeredgecolor=color, markeredgewidth=1.2)
+                for ai in range(len(LINE_AODS))
+            ]
+
+        # One line per strategy: its four AOD markers side by side.
         bottom.legend(
-            handles, labels, loc="upper center", bbox_to_anchor=(0.5, -0.2),
-            ncol=len(LINE_AODS) + (len(series) > 1), handlelength=1.6, columnspacing=1.0,
-            handletextpad=0.4,
+            [tuple(aod_handles(COLORS[1])), tuple(aod_handles(full_color))],
+            [steps[1], "All techniques"],
+            handler_map={tuple: HandlerTuple(ndivide=None, pad=0.6)},
+            title=", ".join(str(n) for n in LINE_AODS) + " AODs (light to dark)",
+            title_fontsize=FONT - 4,
+            loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2,
+            handlelength=7.0, columnspacing=1.5, handletextpad=0.6,
         )
     for ax, tag in zip(axes.ravel(), "abcd"):
         ax.text(-0.16, 1.06, f"({tag})", transform=ax.transAxes, fontsize=FONT, fontweight="bold")

@@ -7,9 +7,10 @@ from scipy.optimize import linear_sum_assignment
 
 from src.ds import TFactoryPool, move_duration
 from src.routing_aware_matching import (
-    candidate_methods,
-    pick_routed_candidate,
-    row_first_matching,
+    get_teleport_assignment,
+    matching_cost,
+    refine_matching,
+    refine_matching_pairwise,
 )
 from src.star.rus.rus_routing import two_layer_routing
 from src.star.rus.rus_teleportaion import row_by_row_routing
@@ -74,24 +75,20 @@ def rus_teleportation(
         if critical_path_weight is None
         else critical_path_weight
     )
-    # Real-time matching: build the candidate matchings, route each, and keep
-    # the one whose forward moves need the least AOD time.
-    candidates = []
-    for method in candidate_methods():
-        pairs = assign_teleportation(
-            qubits_to_teleport,
-            logic_qubit_locations,
-            available_factories,
-            qubit_to_node=qubit_to_node,
-            longest_path_to_sink=longest_path_to_sink,
-            critical_path_weight=w,
-            method=method,
-        )
-        if pairs:
-            candidates.append(
-                (pairs, two_layer_routing(factory_pool, logic_qubit_locations, pairs))
-            )
-    return pick_routed_candidate(candidates, n_aods)
+    # Real-time matching (minimum-weight matching, then the routing-aware
+    # refinement), routed once.
+    pairs = assign_teleportation(
+        qubits_to_teleport,
+        logic_qubit_locations,
+        available_factories,
+        qubit_to_node=qubit_to_node,
+        longest_path_to_sink=longest_path_to_sink,
+        critical_path_weight=w,
+        method=get_teleport_assignment(),
+    )
+    if not pairs:
+        return [], []
+    return pairs, two_layer_routing(factory_pool, logic_qubit_locations, pairs)
 
 
 def assign_teleportation(
@@ -110,7 +107,7 @@ def assign_teleportation(
     matching with minimal weight.
 
     Cost per (qubit, factory) is::
-        move_duration(qubit, factory)
+        matching_cost(qubit, factory)   # move latency + quadratic penalty
         + critical_path_weight * (batch_max_lp - lp[instruction_node])
 
     where ``lp[node]`` is the longest path length (in instructions) from that T gate
@@ -131,11 +128,6 @@ def assign_teleportation(
     """
     if not qubits_to_teleport or not available_factories:
         return []
-    if method == "row_first":
-        return row_first_matching(
-            {q: qubit_locations[q] for q in qubits_to_teleport}, available_factories
-        )
-
     # Create cost matrix: rows are qubits, columns are factories
     qubit_list = list(qubits_to_teleport)
     factory_list = list(available_factories.keys())
@@ -163,7 +155,7 @@ def assign_teleportation(
         x_q, y_q = qubit_locations[qubit_id]
         for j, factory_id in enumerate(factory_list):
             x_f, y_f = available_factories[factory_id]
-            dist = move_duration(x_q, y_q, x_f, y_f)
+            dist = matching_cost(x_q, y_q, x_f, y_f, method)
             if use_critical:
                 crit = batch_max_lp - lp_per_row[i]
                 cost_matrix[i, j] = dist + critical_path_weight * crit
@@ -180,4 +172,22 @@ def assign_teleportation(
         factory_id = factory_list[j]
         assignments.append((qubit_id, factory_id))
 
+    if method in ("refined", "pairwise") and assignments:
+        # One resource class: every completed state is interchangeable. A matched
+        # qubit is only replaced by a waiting one that is at least as critical.
+        used_q = {q for q, _ in assignments}
+        used_f = {f for _, f in assignments}
+        rank = None
+        if use_critical:
+            rank = {q: batch_max_lp - lp for q, lp in zip(qubit_list, lp_per_row)}
+        refine = refine_matching if method == "refined" else refine_matching_pairwise
+        assignments = refine(
+            assignments,
+            [0] * len(assignments),
+            qubit_locations,
+            available_factories,
+            {0: [q for q in qubit_list if q not in used_q]},
+            {0: [f for f in factory_list if f not in used_f]},
+            qubit_rank=rank,
+        )
     return assignments

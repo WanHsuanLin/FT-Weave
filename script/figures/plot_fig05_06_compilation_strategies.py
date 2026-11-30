@@ -200,7 +200,7 @@ def main(
 ) -> None:
     row_plots = [
         (
-            "Vanilla FT-Weave",
+            "FT-Weave basic",
             *_run_star_log(optimize_strategy=False, rng=rng),
         ),
         (
@@ -261,6 +261,9 @@ def main(
         show_factory_yticks=False,
         legend_row_index=len(timeline_rows) // 2,
         box_text_variants=(False,),
+        # 18.5 x 0.5 (no-text scale) x 1.07 (scaling to the text width) = 10 pt,
+        # the font size of the manuscript text and of the other figures.
+        subfig_heading_fontsize=18.5,
     )
     logging.info(
         "Wrote STAR execution subfigures: %s", output_pdf.replace(".pdf", "_no_text.pdf")
@@ -367,6 +370,8 @@ if __name__ == "__main__":
     from src.routing_aware_matching import set_teleport_assignment
 
     set_teleport_assignment("distance")
+    # ... and with the threshold rule of resource rematerialization.
+    _update_star_config(REMATERIALIZATION_RULE="threshold")
     _update_star_config(
         TMR_SUCCESS_RATE_OVERRIDE=(
             args.tmr_success_rate if args.tmr_success_rate >= 0 else None

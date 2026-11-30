@@ -1,3 +1,4 @@
+from bisect import bisect_right
 from collections import defaultdict, deque
 
 from src.ds import FactoryPool, TFactoryPool
@@ -167,6 +168,49 @@ def chain_decomposition_matching(
     return matching, chains
 
 
+# How two_layer_routing splits the moves of a row pair into AOD-compatible
+# chains. Both give the minimum number of chains; the chains can differ.
+#   "patience" (default)  patience sorting (chain_decomposition_patience), O(n log n)
+#   "flow"                maximum bipartite matching (chain_decomposition_matching)
+CHAIN_METHODS = ("patience", "flow")
+_CHAIN_METHOD = ["patience"]
+
+
+def set_chain_decomposition(method: str = "patience") -> None:
+    """Select the chain decomposition used by ``two_layer_routing``."""
+    if method not in CHAIN_METHODS:
+        raise ValueError(f"unknown chain decomposition: {method}")
+    _CHAIN_METHOD[0] = method
+
+
+def get_chain_decomposition() -> str:
+    return _CHAIN_METHOD[0]
+
+
+def chain_decomposition_patience(perm2: list[int]) -> list[list[int]]:
+    """Minimum chain decomposition of the order ``i < j and rank2[i] < rank2[j]``
+    by patience sorting, where ``perm2`` lists the elements by their second
+    ordering. Element ``i`` extends the chain whose last element has the
+    largest rank below its own, or opens a new chain; the number of chains
+    equals the longest decreasing subsequence, which is the minimum.
+    """
+    n = len(perm2)
+    rank = [0] * n
+    for pos, elem in enumerate(perm2):
+        rank[elem] = pos
+    chains: list[list[int]] = []
+    neg_tails: list[int] = []  # minus the rank of each chain's last element, increasing
+    for i in range(n):
+        c = bisect_right(neg_tails, -rank[i])
+        if c == len(chains):
+            chains.append([i])
+            neg_tails.append(-rank[i])
+        else:
+            chains[c].append(i)
+            neg_tails[c] = -rank[i]
+    return chains
+
+
 def two_layer_routing(
     factory_pool: FactoryPool | TFactoryPool,
     logic_qubit_locations: list[tuple[int, int]],
@@ -196,9 +240,12 @@ def two_layer_routing(
             range(len(sorted_factories)), key=lambda i: sorted_factories[i][3]
         )
         factory_list = list(range(len(sorted_factories)))
-        matching, chains = chain_decomposition_matching(
-            factory_list, sorted_qubit_indices
-        )
+        if _CHAIN_METHOD[0] == "patience":
+            chains = chain_decomposition_patience(sorted_qubit_indices)
+        else:
+            matching, chains = chain_decomposition_matching(
+                factory_list, sorted_qubit_indices
+            )
         for chain in chains:
             batch = []
             vec = []

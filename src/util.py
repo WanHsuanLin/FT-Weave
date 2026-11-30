@@ -33,6 +33,45 @@ def clifford_circuit_time_from_execution_log(execution_log: list[dict]) -> float
     return merge_execution_intervals(intervals)
 
 
+def exclusive_operation_times(
+    execution_log: list[dict], priority: list[tuple[str, frozenset]]
+) -> dict[str, float]:
+    """Partition the span of a log among activities, without double counting.
+
+    ``priority`` is an ordered list of ``(name, operations)``. Every instant
+    between the first start and the last end of the log is attributed to the
+    first activity in the list that has an event in progress, or to ``"other"``
+    when none has (idle syndrome extraction, gaps). The returned times
+    therefore sum to ``execution_log_wall_time``.
+    """
+    rank = {op: i for i, (_, ops) in enumerate(priority) for op in ops}
+    names = [name for name, _ in priority] + ["other"]
+    times = dict.fromkeys(names, 0.0)
+    points: list[tuple[float, int, int]] = []
+    t0, t1 = float("inf"), float("-inf")
+    for entry in execution_log:
+        start, end = float(entry["start_time"]), float(entry["end_time"])
+        t0, t1 = min(t0, start), max(t1, end)
+        level = rank.get(entry.get("operation"))
+        if level is None or end <= start:
+            continue
+        points.append((start, 1, level))
+        points.append((end, -1, level))
+    if not execution_log:
+        return times
+    points.sort()
+    active = [0] * len(priority)
+    last = t0
+    for time, delta, level in points:
+        if time > last:
+            current = next((i for i, n in enumerate(active) if n > 0), len(priority))
+            times[names[current]] += time - last
+            last = time
+        active[level] += delta
+    times["other"] += t1 - last
+    return times
+
+
 def execution_log_wall_time(execution_log: list[dict]) -> float:
     """Wall-clock span covered by log entries (``max(end) - min(start)``)."""
     if not execution_log:
