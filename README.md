@@ -392,6 +392,17 @@ Architectures.**
 > (anonymized for review). Fill in the authors, venue, and BibTeX entry before
 > release. Preprint: <https://arxiv.org/pdf/2509.18294>
 
+> **Correction of 2026-12-02 (STAR preparation success probability).** For
+> d = 9 and d = 13, `calculate_success_rate` (`src/star/simulation.py`, mirrored
+> in `cpp/kernels.hpp`) evaluated the ideal factor sin^{2k} + cos^{2k} at the
+> physical angle instead of half of it, although the angle is in the convention
+> Rz(phi) = exp(-i phi Z / 2) of `logical_from_physical`. The factor is now
+> sin^{2k}(phi/2) + cos^{2k}(phi/2), which gives 0.13-0.71 instead of 0.10-0.51
+> for the evaluated angles at d = 9 (`test/test_success_rate.py`). All STAR
+> results at d = 9 and 13 were regenerated (ablation, fidelity, nonuniform,
+> lookahead, runtime traces and benchmark, control latency); cultivation and
+> distillation results are unaffected. STAR at d = 13 is now shown in figure 12.
+
 ### Figure and table map
 
 | Figure | Script (`script/figures/`) | Output (`output/figures/`) | Data it reads |

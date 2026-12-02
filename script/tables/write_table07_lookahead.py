@@ -36,7 +36,7 @@ def write_table(summary: pd.DataFrame, path: str) -> None:
         r"with five AODs. Entries are the reduction in execution time in percent when lookahead angles are enabled "
         r"in the full configuration (bootstrap 95\% intervals over 30 trials); negative values mean slower execution. "
         r"Rows vary the movement cost and the preparation success probability, either the model of the evaluation "
-        r"(\autoref{sec:exp_setting:star}; 0.10--0.51 for the evaluated angles) or a fixed value for every attempt.}",
+        r"(\autoref{sec:exp_setting:star}; 0.13--0.71 for the evaluated angles) or a fixed value for every attempt.}",
         r"\label{tab:lookahead_sensitivity}", r"\footnotesize",
         r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll cc@{}}", r"\toprule",
         r" & & \multicolumn{2}{c}{Logical qubits} \\",

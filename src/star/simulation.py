@@ -32,13 +32,25 @@ def calculate_success_rate(angle, code_distance):
         initialization_error = 0.7872  # from suc7
         k = code_distance // 2
         physical_theta = convert_logical_angle_to_physical_angle(angle, code_distance)
-        p_ideal = np.sin(physical_theta) ** (2 * k) + np.cos(physical_theta) ** (2 * k)
+        # The physical angle is in the convention Rz(phi) = exp(-i phi Z / 2)
+        # (see ``logical_from_physical``), so the ideal success probability is
+        # sin^{2k}(phi/2) + cos^{2k}(phi/2).
+        p_ideal = (
+            np.sin(physical_theta / 2) ** (2 * k)
+            + np.cos(physical_theta / 2) ** (2 * k)
+        )
         return initialization_error * p_ideal
     elif code_distance == 13:
         initialization_error = 0.6636  # from suc5
         k = code_distance // 2
         physical_theta = convert_logical_angle_to_physical_angle(angle, code_distance)
-        p_ideal = np.sin(physical_theta) ** (2 * k) + np.cos(physical_theta) ** (2 * k)
+        # The physical angle is in the convention Rz(phi) = exp(-i phi Z / 2)
+        # (see ``logical_from_physical``), so the ideal success probability is
+        # sin^{2k}(phi/2) + cos^{2k}(phi/2).
+        p_ideal = (
+            np.sin(physical_theta / 2) ** (2 * k)
+            + np.cos(physical_theta / 2) ** (2 * k)
+        )
         return initialization_error * p_ideal
     else:
         raise ValueError(f"Unsupported code distance: {code_distance}")

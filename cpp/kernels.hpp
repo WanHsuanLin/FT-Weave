@@ -122,7 +122,7 @@ inline double success_rate(double angle, int d) {
         const int k = d / 2;
         const double init = (d == 9) ? 0.7872 : 0.6636;
         const double phys = 2.0 * std::atan(std::pow(std::tan(angle / 2.0), 1.0 / k));
-        return init * (std::pow(std::sin(phys), 2 * k) + std::pow(std::cos(phys), 2 * k));
+        return init * (std::pow(std::sin(phys / 2.0), 2 * k) + std::pow(std::cos(phys / 2.0), 2 * k));
     }
     double a, c;
     const double b = 0.469195;
